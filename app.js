@@ -24,6 +24,30 @@ try {
   }
 } catch (e) {}
 const $ = (id) => document.getElementById(id);
+// r117: los retos de repeticiones de la rutina (ejercicios con «goal») se suman solos a Retos al marcarlos.
+// Cada registro tiene un id fijo por ejercicio, semana y día: marcar, cambiar o desmarcar lo reemplaza.
+function syncReto(id) {
+  const x = exById(id);
+  if (!x || !x.goal) return;
+  const key = weightKey(id),
+    lid = "rutina-" + key,
+    p = FitStore.get("program") || {};
+  p.challenges ??= {};
+  for (const ch of Object.values(p.challenges)) if (ch && Array.isArray(ch.logs)) ch.logs = ch.logs.filter((l) => l.id !== lid);
+  const reps = Math.round(Number(state.weights[key]) || 0),
+    date = (state.completedDates || {})[key] || recordDate();
+  if (state.completed[key] && reps > 0 && reps <= 10000 && date) {
+    const g = FitCore.goals(),
+      names = { pushups: "Push-ups", abs: "Abdominales", pullups: "Pull-ups", squats: "Sentadillas" };
+    p.challenges[state.week] ??= { goals: Object.keys(names).map((k) => ({ id: k, name: names[k], target: Math.round(g[k]) })), logs: [] };
+    p.challenges[state.week].logs.push({ id: lid, goal: x.goal, reps, date });
+  }
+  try {
+    FitStore.set("program", p);
+  } catch (e) {
+    if (!e.conflict && !e.locked) alert("No se pudo sumar el reto. Revisa el almacenamiento del navegador.");
+  }
+}
 const save = () => {
   try {
     FitStore.set("strength", state);
@@ -731,9 +755,15 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (c) {
-    const key = weightKey(c.dataset.done);
+    const key = weightKey(c.dataset.done),
+      cx = exById(c.dataset.done);
+    // r117: retos dentro de la rutina: sin número escrito, usa la meta del ejercicio (p. ej. «50 push-ups»).
+    if (cx && cx.goal && !state.completed[key] && !(Number(state.weights[key]) > 0)) {
+      const n = parseInt(cx.sets, 10);
+      if (n > 0) state.weights[key] = n;
+    }
     if (!state.completed[key] && !(Number(state.weights[key]) > 0)) {
-      alert("Introduce primero el peso utilizado.");
+      alert(cx && cx.unit === "reps" ? "Introduce primero las repeticiones." : "Introduce primero el peso utilizado.");
       return;
     }
     state.completed[key] = !state.completed[key];
@@ -743,6 +773,7 @@ document.addEventListener("click", (e) => {
       if (p.start) state.completedDates[key] = FitCalendar.date(p.start, state.week, p.recordDay || 0);
     } else delete state.completedDates[key];
     save();
+    syncReto(c.dataset.done);
     render();
   }
 });
@@ -782,6 +813,7 @@ document.addEventListener("change", (e) => {
       state.weights[key] = round1(Number(val) * KG_TO_LB);
     else state.weights[key] = Number(val);
     save();
+    syncReto(e.target.dataset.weight);
     render();
   }
 });
