@@ -13,7 +13,7 @@ const cardioAt = (i) => {
 };
 const dowOf = (dt) => (new Date(dt + "T12:00:00Z").getUTCDay() + 6) % 7;
 // Ejercicios de una rutina, con el calentamiento al inicio y el cardio final al cierre.
-const routineEx = (r) => EXERCISES.filter((x) => (r >= 1 && x.day === r) || (r >= 1 && x.every));
+const routineEx = (r) => EXERCISES.filter((x) => r >= 1 && (x.day === r || (x.every && (!x.only || x.only.includes(r)))));
 window.fitRoutineEx = routineEx;
 window.fitDayCardio = (dt) => (dt ? cardioAt(dowOf(dt)) : "");
 let state = { day: 1, week: 1, weights: {}, completed: {} };
@@ -371,7 +371,9 @@ function freezeRoutines() {
 }
 // r109: avance de fuerza de una semana { done, total } (lo usan Entreno y el Panel).
 function weekStrength(w) {
-  return FitStrengthKeys.weekStats(state, w, { perSession: routineEx(1).length, sessions: weekPlanNow().filter((d) => d.r).length, legacyIds: routineIds(w) });
+  // r116: cada rutina tiene su número de ejercicios; el total semanal suma los de las rutinas programadas.
+  const perWeek = weekPlanNow().reduce((n, d) => n + (d.r ? routineEx(d.r).length : 0), 0);
+  return FitStrengthKeys.weekStats(state, w, { perSession: perWeek, sessions: 1, legacyIds: routineIds(w) });
 }
 window.fitWeekStrength = weekStrength;
 window.fitRoutineIds = routineIds;
