@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r114-proyeccion-peso";
+const CACHE = "fittrack-r115-rutina-a-basicos";
 const FILES = [
   "./",
   "./index.html",
