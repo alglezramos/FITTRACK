@@ -3,8 +3,8 @@
   "short_name": "EVÓ",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f3ece2",
-  "theme_color": "#f3ece2",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
   "icons": [
     {
       "src": "icon.svg",

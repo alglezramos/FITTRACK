@@ -101,20 +101,20 @@ window.createFitWeight = function ({ getProgram, week, today, escape }) {
     const grid = ticks
       .map(
         (v) =>
-          `<line x1="${padL}" y1="${y(v)}" x2="${width - padR}" y2="${y(v)}" stroke="#e3d4c1"/><text x="${padL - 8}" y="${y(v) + 4}" fill="#7b6a5b" font-size="11" text-anchor="end">${fmt(v)}</text>`,
+          `<line x1="${padL}" y1="${y(v)}" x2="${width - padR}" y2="${y(v)}" stroke="#2C3342"/><text x="${padL - 8}" y="${y(v) + 4}" fill="#AAB3C2" font-size="11" text-anchor="end">${fmt(v)}</text>`,
       )
       .join("");
     const xs = Array.from({ length: W() + 1 }, (_, i) => i)
       .map(
         (i) =>
-          `<line x1="${x(i)}" y1="${padT}" x2="${x(i)}" y2="${height - padB}" stroke="#eee4d6"/><text x="${x(i)}" y="${height - 12}" fill="#7b6a5b" text-anchor="middle" font-size="11">S${i}</text>`,
+          `<line x1="${x(i)}" y1="${padT}" x2="${x(i)}" y2="${height - padB}" stroke="#222836"/><text x="${x(i)}" y="${height - 12}" fill="#AAB3C2" text-anchor="middle" font-size="11">S${i}</text>`,
       )
       .join("");
     const series = [
-      ["target", "#a3917f", "6 4", "Trayectoria objetivo"],
-      ["projected", "#6f845e", "3 4", `Pérdida esperada por tu déficit (${(rows.filter((r) => r.projected !== null).at(-1) || {}).count || 0} días cerrados)`],
-      ["forecast", "#d39a7c", "2 5", "Proyección a tu ritmo"],
-      ["actual", "#bf6b47", "", "Peso real"],
+      ["target", "#8A94A6", "6 4", "Trayectoria objetivo"],
+      ["projected", "#34D399", "3 4", `Pérdida esperada por tu déficit (${(rows.filter((r) => r.projected !== null).at(-1) || {}).count || 0} días cerrados)`],
+      ["forecast", "#FF8533", "2 5", "Proyección a tu ritmo"],
+      ["actual", "#FFE600", "", "Peso real"],
     ];
     const lines = series
       .map(([k, color, dash, name]) => {
@@ -134,13 +134,13 @@ window.createFitWeight = function ({ getProgram, week, today, escape }) {
       .filter((r) => r.actual !== null && r.week > 0)
       .map(
         (r) =>
-          `<text x="${x(r.week)}" y="${y(r.actual) - 9}" fill="#bf6b47" font-size="11" font-weight="700" text-anchor="middle">${fmt(r.actual)}</text>`,
+          `<text x="${x(r.week)}" y="${y(r.actual) - 9}" fill="#FFE600" font-size="11" font-weight="700" text-anchor="middle">${fmt(r.actual)}</text>`,
       )
       .join("");
     const last = rows[rows.length - 1],
       ends = [
-        ["target", "#a3917f"],
-        ["forecast", "#bf6b47"],
+        ["target", "#8A94A6"],
+        ["forecast", "#FFE600"],
       ]
         .filter(([k]) => last[k] !== null)
         .map(
@@ -148,7 +148,7 @@ window.createFitWeight = function ({ getProgram, week, today, escape }) {
             `<text x="${x(W()) - 6}" y="${y(last[k]) + (k === "target" ? 16 : -8)}" fill="${color}" font-size="11" font-weight="700" text-anchor="end">${k === "forecast" ? "≈ " : ""}${fmt(last[k])} kg${k === "forecast" ? " a tu ritmo" : ""}</text>`,
         )
         .join("");
-    const start = `<text x="${x(0) + 4}" y="${y(rows[0].actual) + 18}" fill="#bf6b47" font-size="11" font-weight="700">${fmt(rows[0].actual)}</text>`;
+    const start = `<text x="${x(0) + 4}" y="${y(rows[0].actual) + 18}" fill="#FFE600" font-size="11" font-weight="700">${fmt(rows[0].actual)}</text>`;
     box.innerHTML = `<div class="chart-legend">${series
       .map(
         ([, color, dash, name]) =>
@@ -156,7 +156,7 @@ window.createFitWeight = function ({ getProgram, week, today, escape }) {
       )
       .join(
         "",
-      )}</div><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Peso objetivo, peso registrado y proyección por déficit"><title>Comparación de peso en ${W()} semanas</title>${grid}${xs}<text x="4" y="12" fill="#7b6a5b" font-size="11">kg</text>${lines}${start}${labels}${ends}</svg><p class="tiny subtle">Eje vertical: peso en kg · Eje horizontal: semanas del programa (S0 = inicio). Peso real = promedio de las pesadas de la semana. Pérdida esperada = peso inicial − déficit acumulado de los días cerrados ÷ 7.700 kcal. Proyección = desde tu último peso real, al déficit diario promedio de tus días cerrados.</p>`;
+      )}</div><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Peso objetivo, peso registrado y proyección por déficit"><title>Comparación de peso en ${W()} semanas</title>${grid}${xs}<text x="4" y="12" fill="#AAB3C2" font-size="11">kg</text>${lines}${start}${labels}${ends}</svg><p class="tiny subtle">Eje vertical: peso en kg · Eje horizontal: semanas del programa (S0 = inicio). Peso real = promedio de las pesadas de la semana. Pérdida esperada = peso inicial − déficit acumulado de los días cerrados ÷ 7.700 kcal. Proyección = desde tu último peso real, al déficit diario promedio de tus días cerrados.</p>`;
   }
   return { weight: sync(weight), chart: sync(chart) };
 };

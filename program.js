@@ -56,7 +56,12 @@
           : program.progressTab || "weight";
     program.view = "progress";
   }
-  if (!["home", "food", "training", "progress", "history", "profile"].includes(program.view)) program.view = "home";
+  // r120: Historial pasa a ser una sección de Progreso (barra inferior de 5 destinos).
+  if (program.view === "history") {
+    program.view = "progress";
+    program.progressTab = "history";
+  }
+  if (!["home", "food", "training", "progress", "profile"].includes(program.view)) program.view = "home";
   if (!program.panelIntro) {
     program.panelIntro = true;
     program.progressTab = "panel";
@@ -427,7 +432,7 @@
     ];
     if (wk) items.push({ ok: Number(wv) > 0, icon: "⚖️", name: "Peso", info: Number(wv) > 0 ? fmt(Number(wv)) + " kg" : "Pesada de lunes a viernes", act: 'data-jump="dashWeight" data-focus="weight"', btn: "Pesar" });
     if (plan.day >= 1 && plan.day <= 3)
-      items.push({ ok: routineN > 0 && todayEx >= routineN, icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} ejercicios`, act: 'data-home-go="training"', btn: "Entrenar" });
+      items.push({ ok: routineN > 0 && todayEx >= routineN, icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} actividades`, act: 'data-home-go="training"', btn: "Entrenar" });
     items.push({ ok: sessions.length > 0, icon: "🏃", name: plan.judo ? "Judo" : plan.day ? "Cardio" : "Actividad", info: sessions.length ? sessions.map((s) => escape(s.mode)).join(" · ") : plan.day ? "Judo, natación o la que hagas" : "Fondo, hiking o recuperación", act: 'data-home-go="training" data-jump-after="cardioEntry"', btn: "Registrar" });
     items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" : "Calorías gastadas", act: 'data-jump="sec-quick" data-focus="whoop"', btn: "Anotar" });
     items.push({ ok: C.has(d.steps), icon: "👣", name: "Pasos", info: C.has(d.steps) ? fmt(d.steps) : "Pasos del día", act: 'data-jump="sec-quick" data-focus="steps"', btn: "Anotar" });
@@ -527,11 +532,13 @@
       ["weight", "Peso y balance"],
       ["missions", "Retos"],
       ["wellbeing", "Bienestar"],
+      ["history", "Historial"],
     ]
       .map(([k, l]) => `<button data-progress-tab="${k}" aria-pressed="${sub === k}">${l}</button>`)
       .join("")}</nav>`;
     if (sub === "panel") return tabs + panel();
     if (sub === "missions") return tabs + challenges.missions();
+    if (sub === "history") return tabs + historyView();
     if (sub === "wellbeing")
       return (
         tabs +
@@ -590,7 +597,6 @@
     }
     if (view === "training") content = training();
     if (view === "progress") content = progress();
-    if (view === "history") content = historyView();
     // r110: Perfil = la sección de configuración (antes «Opciones», escondida al pie).
     const settingsEl = document.getElementById("settings");
     if (settingsEl) settingsEl.hidden = view !== "profile";

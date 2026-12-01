@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r119-imagenes-ejercicios";
+const CACHE = "fittrack-r120-evo-oscuro";
 const FILES = [
   "./",
   "./index.html",

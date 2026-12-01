@@ -143,3 +143,12 @@ r111 · Perfil rediseñado
 
 r112 · Corrección
 - El Perfil ya no aparece dentro de las otras pestañas (Entreno, Hoy, etc.): el diseño de r111 anulaba el atributo «hidden».
+
+## r120 · EVÓ oscuro
+- Paleta oscura (negro carbón, grafito, texto blanco hielo) con amarillo eléctrico para acciones, foco y selección; verde esmeralda solo para «hecho». Colores de sección: Fuerza naranja, Cardio azul, Alimentación lima, Retos morado. Gráficas adaptadas.
+- Tipografía Inter (texto y formularios, cifras tabulares) y Barlow Condensed (cifras grandes y títulos).
+- Controles de al menos 44 px y foco amarillo visible.
+- Navegación: 5 destinos (Hoy, Entreno, Comida, Progreso, Perfil). En el móvil va abajo con icono y texto, y se oculta con el teclado abierto. Historial pasa a Progreso → Historial.
+- Entreno: fichas plegables (imagen, nombre y estado siempre visibles; se pueden tener varias abiertas; nada se pliega ni se mueve solo; «Plegar completados»). Las series nuevas empiezan vacías: la carga anterior y las reps meta se ven en gris como sugerencia y solo cuentan al marcar la serie. «Copiar última sesión» copia pesos y repeticiones sin marcar. «Completar todo» exige datos escritos o copiados. Al registrar se conservan el campo activo, el teclado y la posición.
+- La cifra principal de Entreno son las series de fuerza; «Actividades completadas» (16 por sesión: calentamiento, fuerza, retos y cardio final) y la semana van en una línea secundaria. Fórmulas sin cambios.
+- Datos: no cambian claves de almacenamiento, IDs ni fórmulas.

@@ -269,7 +269,7 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       cap = (v) => Math.max(0, Math.min(100, v));
     const parts = [
       { key: "deficit", name: "Déficit", pct: goal ? cap((r.defSum / goal) * 100) : 0, done: `${fmt(Math.round(r.defSum))} / ${fmt(goal)} kcal` },
-      { key: "strength", name: "Fuerza", pct: r.strengthTotal ? cap((r.strengthDone / r.strengthTotal) * 100) : 0, done: `${r.strengthDone} / ${r.strengthTotal} ejercicios` },
+      { key: "strength", name: "Fuerza", pct: r.strengthTotal ? cap((r.strengthDone / r.strengthTotal) * 100) : 0, done: `${r.strengthDone} / ${r.strengthTotal} actividades` },
       { key: "cardio", name: "Cardio", pct: cap((cardioMinutes / cardioGoal) * 100), done: `${hoursText(cardioMinutes)} / ${hoursText(cardioGoal)}` },
       { key: "judo", name: "Judo", pct: cap((judoDays / judoGoal) * 100), done: `${judoDays} / ${judoGoal} días` },
       { key: "steps", name: "Pasos", pct: stepsGoal ? cap((steps / stepsGoal) * 100) : 0, done: `${fmt(steps)} / ${fmt(stepsGoal)} pasos` },

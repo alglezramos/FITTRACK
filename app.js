@@ -213,10 +213,9 @@ function ensureSets(id) {
   }
   const inferred = setsOf(id, state.week);
   if (inferred) return (state.sets[k] = inferred.map((z) => ({ ...z })));
-  const t = target(exById(id)),
-    prev = prevSession(id),
-    w = prev ? [...prev.sets].reverse().find((z) => z.w > 0)?.w ?? null : null;
-  return (state.sets[k] = Array.from({ length: t.n }, () => ({ w, r: t.reps, done: false })));
+  // r120: las series nuevas empiezan vacías; la carga anterior y las reps meta se muestran como sugerencia.
+  const t = target(exById(id));
+  return (state.sets[k] = Array.from({ length: t.n }, () => ({ w: null, r: null, done: false })));
 }
 // Recalcula peso de la sesión (mejor serie), completado y fecha.
 function syncExercise(id) {
@@ -258,10 +257,10 @@ const sparkline = (vals) => {
     x = (i) => 6 + (i * 148) / Math.max(1, vals.length - 1),
     y = (v) => 34 - ((v - min) / span) * 26;
   return (
-    '<svg class="spark" viewBox="0 0 160 40" role="img" aria-label="Evolución del mejor peso por semana"><polyline fill="none" stroke="#bf6b47" stroke-width="2" points="' +
+    '<svg class="spark" viewBox="0 0 160 40" role="img" aria-label="Evolución del mejor peso por semana"><polyline fill="none" stroke="#FFE600" stroke-width="2" points="' +
     pts.map(([i, v]) => x(i) + "," + y(v)).join(" ") +
     '"/>' +
-    pts.map(([i, v]) => '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="2.5" fill="#bf6b47"/>').join("") +
+    pts.map(([i, v]) => '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="2.5" fill="#FFE600"/>').join("") +
     "</svg>"
   );
 };
@@ -313,7 +312,9 @@ function setsHtml(x) {
   const meta = '<div class="setmeta"><span>Anterior' +
     (prev ? " (" + (prev.cycle ? "ciclo anterior, " : "") + "S" + prev.week + (prev.day != null ? " " + sesDay(prev.week, prev.day) : "") + "): " + (previousText || "sin carga") : ": sin registro") + "</span></div>" + sugHtml;
   const rows = Array.from({ length: n }, (_, i) => {
-    const s = (cur && cur[i]) || { w: prefW, r: t.reps, done: false };
+    const s = (cur && cur[i]) || { w: null, r: null, done: false },
+      sw = prev && prev.sets[i] && prev.sets[i].w > 0 ? prev.sets[i].w : prefW,
+      sr = prev && prev.sets[i] && prev.sets[i].r > 0 ? prev.sets[i].r : t.reps;
     return (
       '<div class="setrow' +
       (s.done ? " done" : "") +
@@ -323,7 +324,9 @@ function setsHtml(x) {
       x.id +
       '" data-i="' +
       i +
-      '" type="number" min="0" step="0.1" inputmode="decimal" placeholder="—" value="' +
+      '" type="number" min="0" step="0.1" inputmode="decimal" placeholder="' +
+      (!s.done && sw > 0 ? fmtW(toShow(sw)) : "—") +
+      '" value="' +
       (s.w > 0 ? toShow(s.w) : "") +
       '" aria-label="Peso de la serie ' +
       (i + 1) +
@@ -333,8 +336,10 @@ function setsHtml(x) {
       x.id +
       '" data-i="' +
       i +
-      '" type="number" min="0" max="999" step="1" inputmode="numeric" value="' +
-      (s.r ?? t.reps) +
+      '" type="number" min="0" max="999" step="1" inputmode="numeric" placeholder="' +
+      (s.done ? "" : sr) +
+      '" value="' +
+      (s.r ?? "") +
       '" aria-label="Repeticiones de la serie ' +
       (i + 1) +
       '"><span class="setr">reps</span><button type="button" class="setok" data-set-done="' +
@@ -346,16 +351,23 @@ function setsHtml(x) {
       '" aria-label="Serie ' +
       (i + 1) +
       (s.done ? " completada" : " pendiente") +
-      '">✓</button></div>'
+      '">' + (s.done ? "✓ Hecha" : "Marcar") + "</button></div>"
     );
   }).join("");
   return { html: meta + '<div class="compact-sets"><div class="setlabels" aria-hidden="true"><span></span><span>' + unit + '</span><span>Reps</span><span></span></div><div class="setlist">' + rows + "</div></div>", doneN, n, ok: !!state.completed[k] };
 }
 // Lee de la tarjeta el peso y las repeticiones de una serie.
-function readRow(id, i) {
+// r120: con «sug», un campo vacío usa la cifra sugerida que muestra (solo al marcar una serie a mano).
+function readRow(id, i, sug) {
   const w = document.querySelector('[data-set-w="' + id + '"][data-i="' + i + '"]'),
     r = document.querySelector('[data-set-r="' + id + '"][data-i="' + i + '"]');
-  return { w: w && w.value !== "" ? Number(w.value) : null, r: r && r.value !== "" ? Number(r.value) : null };
+  const val = (el) => {
+    if (!el) return null;
+    if (el.value !== "") return Number(el.value);
+    const p = sug ? Number(String(el.placeholder).replace(",", ".")) : NaN;
+    return Number.isFinite(p) && p > 0 ? p : null;
+  };
+  return { w: val(w), r: val(r) };
 }
 const esc = (s) =>
   String(s).replace(
@@ -404,15 +416,29 @@ window.fitRoutineIds = routineIds;
 // r106: otros módulos muestran las cargas en la unidad elegida (se guardan siempre en libras).
 window.fitLoad = { unit: () => state.inputUnit || "lb", show: (lb) => toShow(Number(lb)) };
 let rendering = false;
+// r120: fichas abiertas por fecha y rutina (solo en memoria). Al volver a pintar se conservan
+// el campo activo, su selección y la posición de desplazamiento.
+const openEx = new Map();
 function render() {
   if (rendering) return;
   rendering = true;
+  const a = document.activeElement,
+    focusSel = a && a.dataset && (a.dataset.setW || a.dataset.setR)
+      ? '[data-set-' + (a.dataset.setW ? "w" : "r") + '="' + (a.dataset.setW || a.dataset.setR) + '"][data-i="' + a.dataset.i + '"]'
+      : a && a.dataset && a.dataset.weight ? '[data-weight="' + a.dataset.weight + '"]' : a && a.dataset && a.dataset.fold ? '[data-fold="' + a.dataset.fold + '"]' : null,
+    y = window.scrollY;
   try {
     renderNow();
   } finally {
     rendering = false;
   }
+  if (focusSel) {
+    const el = document.querySelector("#strengthView " + focusSel);
+    if (el) el.focus({ preventScroll: true });
+  }
+  if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
 }
+const foldKey = () => (sheetDate() || "w" + state.week) + "·" + state.day;
 // Fecha activa de la hoja (la da program.js; si aún no cargó, se usa la guardada).
 function sheetDate() {
   const p = FitStore.get("program") || {};
@@ -506,36 +532,45 @@ function renderNow() {
   $("progress").textContent = total + "/" + weekIds.length + " completados · " + pctText(total, weekIds.length);
   // Franja compacta: semana, ejercicios y series del día en una sola línea.
   const dayPct = setsTotal ? (setsDone / setsTotal) * 100 : pct(done, ex.length);
+  // r120: las series de fuerza son la cifra principal; actividades y semana van en una línea secundaria.
   $("summary").innerHTML =
-    '<nav class="sheet-jumps" aria-label="Ir a"><button type="button" data-jump-to="exerciseList">💪 Fuerza</button><button type="button" data-jump-to="cardioEntry">🏃 Cardio</button><button type="button" data-jump-to="sec-retos">🔥 Retos</button></nav>' +
+    '<nav class="sheet-jumps" aria-label="Ir a"><button type="button" data-jump-to="exerciseList">Fuerza</button><button type="button" data-jump-to="cardioEntry">Cardio</button><button type="button" data-jump-to="sec-retos">Retos</button></nav>' +
     (ex.length
-      ? '<div class="str-strip"><div class="str-nums"><span><b>' +
-        esc(DAY_NAMES[state.day - 1] + " · " + DAYS[state.day - 1]) +
-        "</b></span><span>Ejercicios <b>" +
+      ? '<div class="str-strip"><div class="str-main"><span class="str-label">' +
+        esc(DAY_NAMES[state.day - 1]) +
+        ' · series de hoy</span><b class="str-big">' +
+        setsDone +
+        '<small> / ' +
+        setsTotal +
+        "</small></b>" +
+        sessionTag +
+        '</div><div class="weight-progress-track dash-bar" role="progressbar" aria-label="Series de hoy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        dayPct.toFixed(0) +
+        '"><div class="weight-progress-fill" style="width:' +
+        Math.min(100, dayPct).toFixed(1) +
+        '%"></div></div><div class="str-sub"><span>Actividades completadas <b>' +
         done +
         "/" +
         ex.length +
-        "</b></span>" +
-        (setsTotal ? "<span>Series <b>" + setsDone + "/" + setsTotal + "</b></span>" : "") +
-        "<span>Semana " +
+        "</b></span><span>Semana " +
         state.week +
         " <b>" +
         total +
         "/" +
         weekIds.length +
-        "</b></span>" +
-        sessionTag +
-        '</div><div class="weight-progress-track dash-bar" role="progressbar" aria-label="Avance del día" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
-        dayPct.toFixed(0) +
-        '"><div class="weight-progress-fill" style="width:' +
-        Math.min(100, dayPct).toFixed(1) +
-        '%"></div></div></div>' +
-        '<div class="unit-toggle" role="group" aria-label="Unidad para registrar pesos"><span>Registrar en</span>' +
+        '</b></span><button type="button" class="linkish" data-fold-done>Plegar completados</button></div></div>' +
+        '<div class="unit-toggle" role="group" aria-label="Unidad para registrar pesos"><span>Cargas en</span>' +
         ["lb", "kg"]
           .map((u) => '<button type="button" data-unit="' + u + '" aria-pressed="' + (state.inputUnit === u) + '">' + u + "</button>")
           .join("") +
-        "<small>Todo se guarda en libras</small></div>"
+        "<small>se guardan en lb</small></div>"
       : "");
+  const fk = foldKey();
+  if (!openEx.has(fk)) {
+    const first = ex.find((x) => !state.completed[weightKey(x.id)]);
+    openEx.set(fk, new Set(first ? [first.id] : []));
+  }
+  const openSet = openEx.get(fk);
   $("exerciseList").innerHTML =
     '<div class="grid">' +
     ex
@@ -547,16 +582,24 @@ function renderNow() {
           w = stored == null ? "" : inKg ? round1(stored / KG_TO_LB) : stored,
           ok = !!state.completed[key],
           sets = load ? setsHtml(x) : null;
+        const isOpen = openSet.has(x.id),
+          chip = load
+            ? sets.doneN === sets.n
+              ? '<span class="ex-chip is-done">✓ Hecha</span>'
+              : '<span class="ex-chip' + (sets.doneN ? " is-part" : "") + '">' + sets.doneN + " de " + sets.n + "</span>"
+            : ok
+              ? '<span class="ex-chip is-done">✓ Hecha</span>'
+              : '<span class="ex-chip">Pendiente</span>';
         return (
-          '<article class="exercise exercise-minimal"><div class="exTop">' +
+          '<article class="exercise exercise-minimal' + (isOpen ? " is-open" : " is-folded") + '"><div class="exTop">' +
           (x.image
             ? '<button class="exercise-photo" type="button" data-photo="' + x.id + '" aria-label="Ampliar imagen de ' + esc(x.name) + '"><img loading="lazy" src="' + x.image + '" alt="Referencia visual de ' + esc(x.name) + '"></button>'
-            : '<div aria-hidden="true" style="width:95px;height:102px;flex:0 0 auto;display:grid;place-items:center;background:#efe5d8;border-radius:10px;font-size:34px">🏋️</div>') +
-          '<div><div class="exNum">EJERCICIO ' +
-          (i + 1) +
-          "</div><h3>" +
+            : '<div aria-hidden="true" style="width:95px;height:102px;flex:0 0 auto;display:grid;place-items:center;background:#222836;border-radius:10px;font-size:34px">🏋️</div>') +
+          '<button type="button" class="ex-fold" data-fold="' + x.id + '" aria-expanded="' + isOpen + '"><span class="ex-title"><span class="exNum">' +
+          (x.goal ? "RETO" : x.unit === "kcal" ? "CARDIO" : "EJERCICIO " + (i + 1)) +
+          "</span><span class=\"ex-name\">" +
           esc(x.name) +
-          '</h3><p>' + esc((x.sets || "3 series × 10 repeticiones").replace(/\s*series\s*/i, ' ').replace(/\s*repeticiones/i, '')) + '</p></div></div>' +
+          '</span><span class="ex-plan">' + esc((x.sets || "3 series × 10 repeticiones").replace(/\s*series\s*/i, ' ').replace(/\s*repeticiones/i, '')) + '</span></span>' + chip + '<span class="ex-chev" aria-hidden="true"></span></button></div><div class="ex-body"' + (isOpen ? "" : " hidden") + ">" +
           (load
             ? sets.html +
               '<div class="controls"><span class="setprog">' +
@@ -569,7 +612,7 @@ function renderNow() {
               x.id +
               '">' +
               (sets.doneN === sets.n ? "✓ Hecho" : "✓ Completar todo") +
-              '</button><button type="button" class="copy-series" data-copy-series="' + x.id + '" aria-label="Copiar peso y repeticiones de la primera serie a las pendientes">Copiar S1</button><button class="detailBtn" data-detail="' +
+              '</button><button type="button" class="copy-series" data-copy-series="' + x.id + '">Copiar última sesión</button><button class="detailBtn" data-detail="' +
               x.id +
               '">Guía ↓</button></div>'
             : '<div class="controls"><label for="w' +
@@ -603,7 +646,7 @@ function renderNow() {
           esc(x.avoid) +
           "</div>" +
           (load ? historyHtml(x) : "") +
-          "</div></article>"
+          "</div></div></article>"
         );
       })
       .join("") +
@@ -667,6 +710,19 @@ document.addEventListener("click", (e) => {
     render();
     return;
   }
+  const f = e.target.closest("[data-fold]");
+  if (f) {
+    const set = openEx.get(foldKey());
+    if (set) set.has(f.dataset.fold) ? set.delete(f.dataset.fold) : set.add(f.dataset.fold);
+    render();
+    return;
+  }
+  if (e.target.closest("[data-fold-done]")) {
+    const set = openEx.get(foldKey());
+    if (set) for (const id of [...set]) if (state.completed[weightKey(id)]) set.delete(id);
+    render();
+    return;
+  }
   const t = e.target.closest("[data-detail]");
   if (t) {
     const el = $("detail-" + t.dataset.detail);
@@ -702,17 +758,19 @@ document.addEventListener("click", (e) => {
   }
   const copy = e.target.closest("[data-copy-series]");
   if (copy) {
-    const id = copy.dataset.copySeries, first = readRow(id, 0);
-    if (!(first.w > 0 && first.r > 0)) { alert("Introduce peso y repeticiones en S1."); return; }
+    // r120: copia pesos y repeticiones de la última sesión en las series pendientes; no las marca.
+    const id = copy.dataset.copySeries, prev = prevSession(id);
+    const src = prev ? prev.sets.filter((z) => z && z.w > 0) : [];
+    if (!src.length) { alert("No hay una sesión anterior con cargas para copiar."); return; }
     const sets = ensureSets(id);
-    sets.forEach((s,i) => { if (!s.done) { s.w = toLb(first.w); s.r = first.r; } });
+    sets.forEach((s, i) => { const z = prev.sets[i] && prev.sets[i].w > 0 ? prev.sets[i] : src[src.length - 1]; if (!s.done) { s.w = z.w; s.r = z.r > 0 ? z.r : target(exById(id)).reps; } });
     syncExercise(id); save(); render(); return;
   }
   const sd = e.target.closest("[data-set-done]");
   if (sd) {
     const id = sd.dataset.setDone,
       i = Number(sd.dataset.i),
-      row = readRow(id, i),
+      row = readRow(id, i, true),
       wasDone = sd.getAttribute("aria-pressed") === "true";
     if (!wasDone && !(row.w > 0)) {
       alert("Introduce el peso de la serie " + (i + 1) + ".");
@@ -722,7 +780,7 @@ document.addEventListener("click", (e) => {
     const s = (sets[i] ??= { w: null, r: target(exById(id)).reps, done: false });
     if (!s.done) {
       s.w = toLb(row.w);
-      s.r = row.r > 0 ? row.r : s.r;
+      s.r = row.r > 0 ? row.r : s.r ?? target(exById(id)).reps;
       s.done = true;
       s.d = recordDate();
     } else s.done = false;
@@ -740,9 +798,10 @@ document.addEventListener("click", (e) => {
     if (sets.length && sets.every((z) => z.done)) sets.forEach((z) => (z.done = false));
     else {
       for (let i = 0; i < sets.length; i++) {
+        if (sets[i].done) continue;
         const row = readRow(id, i);
-        if (!(row.w > 0)) {
-          alert("Introduce el peso de la serie " + (i + 1) + ".");
+        if (!(row.w > 0 && row.r > 0)) {
+          alert("Para completar todas, escribe o copia peso y repeticiones de cada serie pendiente (S" + (i + 1) + " está vacía).");
           return;
         }
         sets[i].w = toLb(row.w);
@@ -800,7 +859,8 @@ document.addEventListener("change", (e) => {
     else s.r = v;
     syncExercise(id);
     save();
-    render();
+    // r120: se pinta cuando el foco ya pasó al siguiente campo, para no cerrar el teclado.
+    setTimeout(render, 0);
     return;
   }
   if (e.target.dataset.weight) {
