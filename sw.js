@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r118-sin-rutina-c";
+const CACHE = "fittrack-r119-imagenes-ejercicios";
 const FILES = [
   "./",
   "./index.html",
@@ -34,6 +34,19 @@ const FILES = [
   "./assets/curl_ez_scott.jpg",
   "./assets/trunk_extension.jpg",
   "./assets/pallof_press.jpg",
+  "./assets/sentadilla_smith.jpg",
+  "./assets/remo_mancuerna.jpg",
+  "./assets/bicicleta_asalto.jpg",
+  "./assets/gorilla_rows.jpg",
+  "./assets/press_militar_mancuernas.jpg",
+  "./assets/sentadilla_bulgara.jpg",
+  "./assets/plancha_arrastre_kettlebell.jpg",
+  "./assets/maquina_remo.jpg",
+  "./assets/push_ups.jpg",
+  "./assets/sentadillas.jpg",
+  "./assets/abdominales.jpg",
+  "./assets/pull_ups.jpg",
+  "./assets/press_inclinado_mancuernas.jpg",
   "./assets/press_inclinado_smith.jpg",
   "./assets/press_recto_mancuernas.jpg",
   "./assets/hip_thrust.jpg",
