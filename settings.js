@@ -144,7 +144,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
   function weekPlanHtml() {
     const wp = C.weekPlan(getProgram());
     const seg = (d, i) =>
-      `<div class="pf-seg" role="group" aria-label="Pesas del ${DOW[i].toLowerCase()}">${["—", "A", "B", "C"]
+      `<div class="pf-seg" role="group" aria-label="Pesas del ${DOW[i].toLowerCase()}">${["—", "A", "B"]
         .map((l, v) => `<button type="button" data-wp-r="${v}" data-i="${i}" aria-pressed="${d.r === v}" title="${v ? "Rutina " + l : "Sin pesas"}">${l}</button>`)
         .join("")}</div>`;
     return `<div class="pf-week">${wp
@@ -217,7 +217,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
       const i = Number(e.target.dataset.i),
         plan = C.weekPlan(p);
       if (!(i >= 0 && i < 7)) return;
-      if (wk === "r") plan[i].r = Math.max(0, Math.min(3, Number(e.target.value) || 0));
+      if (wk === "r") plan[i].r = Math.max(0, Math.min(2, Number(e.target.value) || 0));
       if (wk === "judo") plan[i].judo = e.target.checked;
       if (wk === "minutes") plan[i].minutes = Math.max(0, Math.min(600, Math.round(Number(e.target.value) || 0)));
       p.weekPlan = plan;
@@ -256,7 +256,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
         plan = C.weekPlan(p),
         i = Number(rb ? rb.dataset.i : jb.dataset.wpJudo);
       if (!(i >= 0 && i < 7)) return;
-      if (rb) plan[i].r = Math.max(0, Math.min(3, Number(rb.dataset.wpR) || 0));
+      if (rb) plan[i].r = Math.max(0, Math.min(2, Number(rb.dataset.wpR) || 0));
       else plan[i].judo = !plan[i].judo;
       p.weekPlan = plan;
       persist();

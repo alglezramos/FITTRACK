@@ -423,7 +423,7 @@ function routineFor(dt) {
   const pick = (state.routineByDate || {})[dt];
   if ([1, 2, 3].includes(pick)) return pick;
   const planned = dt ? schedAt(dowOf(dt)) : 0;
-  return planned || ([1, 2, 3].includes(state.day) ? state.day : 1);
+  return planned || ([1, 2].includes(state.day) ? state.day : 1);
 }
 // Para «Hoy»: rutina de la fecha (0 = sin pesas programadas ni elegidas).
 window.fitRoutineFor = (dt) => {
@@ -441,8 +441,10 @@ function renderNow() {
     routine = routineFor(dt),
     planned = dt ? schedAt(dowOf(dt)) : 0;
   state.day = routine;
+  // r118: la Rutina C se retiró; solo aparece en fechas donde ya se había elegido (para ver ese registro).
   $("days").innerHTML = DAYS.map(
     (d, i) =>
+      i === 2 && routine !== 3 ? "" :
       '<button class="day ' +
       (routine === i + 1 ? "active" : "") +
       '" data-day="' +
