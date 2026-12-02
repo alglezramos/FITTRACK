@@ -243,7 +243,7 @@
   const weight = weighing.weight,
     chart = weighing.chart;
   // El panel se crea después de definir weightOn, bar y kcalTarget (más abajo).
-  let insights = null;
+  let insights = null, explorer = null;
   const weekReview = (w) => insights.weekReview(w),
     weeklyProgress = () => insights.weeklyProgress(),
     panel = () => insights.panel();
@@ -397,7 +397,7 @@
     const over = kcal > kcalTarget(),
       ok = !over && b !== null && b >= C.NEEDED,
       status = b === null ? ["", "Carga el Whoop para ver el balance"] : ok ? ["good", "✓ Día en objetivo"] : over ? ["bad", "Sobre el objetivo de consumo"] : ["warn", "Déficit por debajo de lo necesario"];
-    const kcalCard = `<article class="dash-card"><div class="dash-head"><span>🔥 Calorías</span><strong class="${status[0]}">${status[1]}</strong></div><div class="dash-big"><strong>${fmt(kcal)}</strong><span>/ ${fmt(kcalTarget())} kcal consumidas</span></div>${bar(kcal, kcalTarget(), over ? "is-over" : "")}<div class="dash-row"><div><span>Gastadas</span><strong>${C.has(d.whoop) ? fmt(d.whoop) : "—"}</strong></div><div><span>Balance</span><strong>${b === null ? "—" : (b >= 0 ? "−" : "+") + fmt(Math.abs(b))}</strong></div><div><span>Necesario</span><strong>−${fmt(C.NEEDED)}</strong></div></div>${proteinRow(d)}<p class="tiny subtle">${r.n ? `Ruta −${C.GOAL_KG} kg: vas <b>${fmt(Math.abs(r.gap))} kcal ${r.gap >= 0 ? "por delante" : "por detrás"}</b> (${r.n} días cerrados con Whoop).` : "Datos insuficientes: cierra días con Whoop y comidas para ver si vas en ruta."}${b !== null && !d.closed ? " Balance de hoy provisional hasta cerrar el día." : ""}</p></article>`;
+    const kcalCard = `<article class="dash-card"><div class="dash-head"><span>🔥 Calorías</span><strong class="${status[0]}">${status[1]}</strong></div><div class="dash-big"><strong>${fmt(kcal)}</strong><span>/ ${fmt(kcalTarget())} kcal consumidas</span></div>${bar(kcal, kcalTarget(), over ? "is-over" : "")}<div class="dash-row"><div><span>Gastadas</span><strong>${C.has(d.whoop) ? fmt(d.whoop) : "—"}</strong></div><div><span>Balance</span><strong>${b === null ? "Pendiente" : fmt(Math.abs(b)) + (b >= 0 ? " déficit" : " exceso")}</strong></div><div><span>Meta de déficit</span><strong>${fmt(C.NEEDED)}</strong></div></div>${proteinRow(d)}<p class="tiny subtle">${r.n ? `Ruta −${C.GOAL_KG} kg: vas <b>${fmt(Math.abs(r.gap))} kcal ${r.gap >= 0 ? "por delante" : "por detrás"}</b> (${r.n} días cerrados con Whoop).` : "Datos insuficientes: cierra días con Whoop y comidas para ver si vas en ruta."}${b !== null && !d.closed ? " Balance de hoy provisional hasta cerrar el día." : ""}</p></article>`;
     // Actividad
     const plan = planFor(dt),
       todaySets = Object.values(state.sets || {}).reduce((n, sets) => n + (sets || []).filter((z) => z && z.done && z.d === dt).length, 0),
@@ -442,6 +442,10 @@
     return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
   }
   insights = window.createFitPanel({ getProgram: () => program, week, today, escape, weightOn, bar, kcalTarget });
+  explorer = window.createProgressExplorer({getProgram:()=>program,getStrength:()=>state,week,today,weightOn,escape,root,rerender:show,challenges,weekReview,weightEditor:weight,
+    openDate:d=>{program.view="home";goDate(d);},
+    openTraining:kind=>{program.view="training";pendingJump=kind==='retos'?'cardioRetos':'cardioForm';persist();show();}
+  });
   // ── Historial: todos los registros, día por día ──────────────────────────
   const HIST_FILTERS = [
     ["all", "Todo"],
@@ -526,34 +530,20 @@
       recent = rows.filter((r) => r.week > 0 && r.actual !== null).at(-1);
     const current = recent ? recent.actual : initial;
     const pct = Math.max(0, Math.min(100, ((initial - current) / (initial - target)) * 100));
-    const sub = program.progressTab || "panel";
-    const tabs = `<nav class="subtabs" aria-label="Progreso">${[
-      ["panel", "Panel"],
-      ["weight", "Peso y balance"],
-      ["missions", "Retos"],
-      ["wellbeing", "Bienestar"],
-      ["history", "Historial"],
-    ]
-      .map(([k, l]) => `<button data-progress-tab="${k}" aria-pressed="${sub === k}">${l}</button>`)
-      .join("")}</nav>`;
-    if (sub === "panel") return tabs + panel();
-    if (sub === "missions") return tabs + challenges.missions();
-    if (sub === "history") return tabs + historyView();
-    if (sub === "wellbeing")
-      return (
-        tabs +
-        `<p class="quote">Cada día construyo una versión más fuerte, sana y equilibrada de mí mismo.</p><div class="sec" id="sec-habits">${wellbeing.render()}${medPanel()}</div>`
-      );
-    return (
-      tabs +
-      `<article><h3>Camino hacia ${fmt(target)} kg</h3><div class="weight-progress-labels"><span>${fmt(initial)} kg · inicio</span><strong>${fmt(current)} kg · ${recent ? "promedio semana " + recent.week : "punto de partida"}</strong><span>${fmt(target)} kg · meta</span></div><div class="weight-progress-track" role="progressbar" aria-label="Progreso hacia la meta de peso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div class="weight-progress-fill" style="width:${pct.toFixed(2)}%"></div></div></article>${reviewCard()}<div class="sec" id="sec-weight">${weight()}</div><div class="sec" id="sec-summary">${dashboard.render()}</div><div class="sec" id="sec-backup">${backup()}</div>`
-    );
+    const sub = ["wellbeing", "history", "backup"].includes(program.progressTab) ? program.progressTab : "panel";
+    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    if(sub==='backup') return tabs+`<section id="sec-backup">${backup()}</section>`;
+    if(!C.validDate(program.start))return tabs+'<article><p>Configura el inicio del programa para ver tu avance.</p><button data-open-settings>Configurar programa</button></article>';
+    if(sub==='history') return tabs+historyView();
+    if(sub==='wellbeing') return tabs+`<div class="sec" id="sec-habits">${wellbeing.render()}${medPanel()}</div>`;
+    return tabs+weeklyProgress()+explorer.render();
   }
+
   // Hoja única del día: la fuerza (strengthView) va arriba; aquí van cardio y retos.
   function training() {
     return (
       `<h3 class="sheet-label">🏃 Cardio</h3>` +
-      cardio() +
+      cardio() + challenges.repForm() +
       `<h3 class="sheet-label" id="sec-retos">🔥 Retos</h3>` +
       challenges.render()
     );
@@ -679,8 +669,8 @@
     }
     if (b.hasAttribute("data-summary-setup")) {
       program.view = "progress";
-      program.progressTab = "weight";
-      pendingJump = "sec-weight";
+      program.view = "home";
+      pendingJump = "dashWeight";
       persist();
       show();
       return;
@@ -850,8 +840,14 @@
         calories: d.get("calories") === "" ? "" : Number(d.get("calories")),
       };
     program.sessions.push(s);
-    persist();
+    if(!persist()){program.sessions=program.sessions.filter(x=>x!==s);return;}
     show();
+    EvoInteraction.toast('Actividad guardada · '+s.mode,()=>{
+      const existing=program.sessions.find(x=>x.id===s.id);
+      if(JSON.stringify(existing)!==JSON.stringify(s)){EvoInteraction.toast('La actividad cambió. Revísala en el historial.');return;}
+      program.sessions=program.sessions.filter(x=>x.id!==s.id);
+      if(persist()){show();EvoInteraction.toast('Actividad deshecha.');}
+    });
   });
   const settings = document.getElementById("settings");
   const backupAccess = document.createElement("button");
@@ -859,7 +855,7 @@
   backupAccess.setAttribute("data-open-backup", ""); settings.appendChild(backupAccess);
   document.addEventListener("click", e => {
     if (!e.target.closest("[data-open-backup]")) return;
-    settings.hidden = true; program.view = "progress"; program.progressTab = "weight";
+    settings.hidden = true; program.view = "progress"; program.progressTab = "backup";
     pendingJump = "sec-backup"; persist(); show();
   });
   // r110: la configuración se muestra como pestaña «Perfil», debajo de las pestañas.
