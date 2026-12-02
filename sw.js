@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r120-evo-oscuro";
+const CACHE = "fittrack-r121-interactive";
 const FILES = [
   "./",
   "./index.html",
@@ -23,6 +23,9 @@ const FILES = [
   "./food-photos.js",
   "./nutrition.js",
   "./program.js",
+  "./progress-model.js",
+  "./progress-ui.js",
+  "./interaction.js",
   "./progression.js",
   "./cycles.js",
   "./strength-keys.js",

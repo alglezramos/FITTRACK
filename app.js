@@ -713,7 +713,7 @@ document.addEventListener("click", (e) => {
   const f = e.target.closest("[data-fold]");
   if (f) {
     const set = openEx.get(foldKey());
-    if (set) set.has(f.dataset.fold) ? set.delete(f.dataset.fold) : set.add(f.dataset.fold);
+    if (set) { if(set.has(f.dataset.fold))set.delete(f.dataset.fold);else{set.clear();set.add(f.dataset.fold);} }
     render();
     return;
   }
@@ -777,6 +777,7 @@ document.addEventListener("click", (e) => {
       return;
     }
     const sets = ensureSets(id);
+    const before=JSON.stringify(sets), key=weightKey(id);
     const s = (sets[i] ??= { w: null, r: target(exById(id)).reps, done: false });
     if (!s.done) {
       s.w = toLb(row.w);
@@ -785,8 +786,18 @@ document.addEventListener("click", (e) => {
       s.d = recordDate();
     } else s.done = false;
     syncExercise(id);
-    save();
+    if(!save()) return;
+    const after=JSON.stringify(sets),originalDate=recordDate();
+    if(sets.every(z=>z.done)){
+      const list=routineEx(state.day),next=list.slice(list.findIndex(x=>x.id===id)+1).find(x=>!state.completed[weightKey(x.id)]);
+      const opened=openEx.get(foldKey());if(opened){opened.delete(id);if(next)opened.add(next.id);}
+    }
     render();
+    if(!wasDone)window.EvoInteraction?.rest();
+    window.EvoInteraction?.toast(wasDone?'Serie pendiente':'Serie guardada',()=>{
+      if(recordDate()!==originalDate || JSON.stringify(state.sets[key])!==after){EvoInteraction.toast('Hay cambios posteriores. Edita la serie para conservarlos.');return;}
+      state.sets[key]=JSON.parse(before);syncExercise(id);if(save()){render();EvoInteraction.toast('Serie restaurada.');}
+    });
     return;
   }
   const c = e.target.closest("[data-done]");

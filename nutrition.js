@@ -114,7 +114,7 @@ window.createFitNutrition = function ({
     const fav = favs
       .map((r) => `<button type="button" class="qr-item" data-log-recipe="${escape(r.id)}" aria-label="Registrar ${escape(r.name)}"><span>★ ${escape(r.name)}</span><small>${fmt(calories(items(r)))} kcal</small><b aria-hidden="true">＋</b></button>`)
       .join("");
-    return `<article class="quick-repeat"><div class="card-head"><h3>Registro rápido</h3>${kindSel}</div><p class="tiny subtle">Un toque registra la misma porción. Para cambiarla, usa Editar en el registro.</p>${rec ? `<h4 class="sub-title">Recientes</h4><div class="qr-list">${rec}</div>` : ""}${fav ? `<h4 class="sub-title">Recetas favoritas</h4><div class="qr-list">${fav}</div>` : ""}</article>`;
+    return `<article class="quick-repeat"><div class="card-head"><h3>Registro rápido</h3>${kindSel}</div><p class="tiny subtle">Elige una comida, ajusta la porción y confirma sus kcal y macros.</p>${rec ? `<h4 class="sub-title">Recientes</h4><div class="qr-list">${rec}</div>` : ""}${fav ? `<h4 class="sub-title">Recetas favoritas</h4><div class="qr-list">${fav}</div>` : ""}</article>`;
   }
   const planRecipe = (day, kind) => {
     const group = menus.filter((r) => matches(r, kind));
@@ -731,46 +731,29 @@ window.createFitNutrition = function ({
       persist();
       rerender();
     }
-    if (b.dataset.repeatMeal !== undefined) {
-      const src = recentMeals()[Number(b.dataset.repeatMeal)];
-      if (!src) return;
-      const kind = quickKind();
-      const copy = JSON.parse(JSON.stringify(src));
-      delete copy.slot;
-      const d = daily();
-      d.meals = d.meals || [];
-      d.meals.push({ ...copy, id: stamp(), kind });
-      d.closed = false;
-      saveDay(d);
-      rerender();
-      notify(`Registrado en ${kind}: ${src.name} · ${fmt(src.kcal)} kcal`);
-      return;
-    }
-    if (b.dataset.logRecipe) {
-      const r = menus.find((m) => m.id === b.dataset.logRecipe);
-      const rows = items(r);
-      if (rows.every((i) => i.qty === 0)) {
-        notify("Añade una cantidad mayor que cero.");
-        return;
+    if (b.dataset.repeatMeal !== undefined || b.dataset.logRecipe) {
+      let source;
+      if(b.dataset.repeatMeal !== undefined) source=recentMeals()[Number(b.dataset.repeatMeal)];
+      else {
+        const r=menus.find(m=>m.id===b.dataset.logRecipe); if(!r)return;
+        const rows=items(r); if(!rows.some(i=>i.qty>0)){notify("Añade una cantidad mayor que cero.");return;}
+        source={name:r.name,recipeId:r.id,kcal:calories(rows),macros:recipeMacros(rows),items:rows.map(i=>{const f=fById(i.food);return {foodId:f.id,name:f.name,qty:i.qty,unit:f.unit,kcal:unitKcal(f)*i.qty/f.base,macros:M.scaled(f,i.qty)};})};
       }
-      const d = daily();
-      const kind = quickKind();
-      d.meals.push({
-        id: stamp(),
-        name: r.name,
-        recipeId: r.id,
-        kind,
-        kcal: calories(rows),
-        macros: recipeMacros(rows),
-        items: rows.map((i) => {
-          const f = fById(i.food);
-          return { foodId: f.id, name: f.name, qty: i.qty, unit: f.unit, kcal: (unitKcal(f) * i.qty) / f.base, macros: M.scaled(f, i.qty) };
-        }),
-      });
-      d.closed = false;
-      saveDay(d);
-      rerender();
-      notify(`Registrado en ${kind}: ${r.name}`);
+      if(!source)return;
+      const targetDate=selectedDate(),kind=quickKind();
+      EvoInteraction.portion(source,targetDate,copy=>{
+        if(selectedDate()!==targetDate || targetDate>today()){notify("La fecha cambió. Abre la comida de nuevo.");return false;}
+        const old=JSON.stringify(prog().diary[targetDate]||null),d=JSON.parse(JSON.stringify(daily()));
+        delete copy.slot;copy.id=stamp();copy.kind=kind;d.meals??=[];d.meals.push(copy);d.closed=false;
+        prog().diary[targetDate]=d;
+        if(!persist()) {if(old==='null')delete prog().diary[targetDate];else prog().diary[targetDate]=JSON.parse(old);return false;}
+        const after=JSON.stringify(d);rerender();
+        EvoInteraction.toast('Comida guardada · '+fmt(copy.kcal)+' kcal',()=>{
+          if(JSON.stringify(prog().diary[targetDate])!==after){EvoInteraction.toast('Hay cambios posteriores. Edita la comida desde el registro.');return;}
+          if(old==='null')delete prog().diary[targetDate];else prog().diary[targetDate]=JSON.parse(old);
+          if(persist()){rerender();EvoInteraction.toast('Registro deshecho.');}
+        });return true;
+      });return;
     }
     if (b.dataset.removeMeal) {
       const d = daily();

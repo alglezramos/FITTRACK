@@ -152,3 +152,15 @@ r112 · Corrección
 - Entreno: fichas plegables (imagen, nombre y estado siempre visibles; se pueden tener varias abiertas; nada se pliega ni se mueve solo; «Plegar completados»). Las series nuevas empiezan vacías: la carga anterior y las reps meta se ven en gris como sugerencia y solo cuentan al marcar la serie. «Copiar última sesión» copia pesos y repeticiones sin marcar. «Completar todo» exige datos escritos o copiados. Al registrar se conservan el campo activo, el teclado y la posición.
 - La cifra principal de Entreno son las series de fuerza; «Actividades completadas» (16 por sesión: calentamiento, fuerza, retos y cardio final) y la semana van en una línea secundaria. Fórmulas sin cambios.
 - Datos: no cambian claves de almacenamiento, IDs ni fórmulas.
+
+## r121 · Progreso interactivo
+
+- Progreso reúne Peso, Balance, Fuerza, Cardio y Retos en un explorador, con detalles táctiles y acceso al registro de cada fecha.
+- Peso muestra pesadas reales y promedio móvil; la proyección por tendencia es opcional. Se conservan el registro semanal de peso/cintura y las copias en Perfil.
+- Balance separa días provisionales, cerrados y sin datos; comparación de semanas explicita la cobertura incompleta.
+- Fuerza permite seleccionar ejercicio y carga/volumen; cardio muestra minutos por actividad y judo separado.
+- Comidas recientes y recetas permiten ajustar porciones con kcal y macros antes de confirmar. Registro de comida, serie y cardio ofrecen deshacer con comprobación de cambios posteriores.
+- Fichas de fuerza con apertura individual, avance al completar y descanso opcional de 60/90/120 segundos.
+- Sin migración del almacén ni cambios de metas/rutinas. Nuevos módulos incluidos en la caché PWA r121.
+
+Validación: `node --test tests/*.test.js` (45 pruebas), comprobación sintáctica de todos los JS y recorrido Chromium con datos ficticios, escritorio y viewport de 390 px. No se probaron dispositivos iOS físicos.
