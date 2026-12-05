@@ -7,7 +7,7 @@ Basada en r122.
   - Cuidado personal: rutina facial cada noche (hábito), limpieza dental cada 6 meses y chequeo médico anual (citas con próxima fecha).
   - Educación (hitos con fecha límite 31-dic-2027): PMP (matrícula del curso de 35 h, solicitud a PMI, examen, certificación), ASCM Supply Chain Procurement Certificate y certificación de inglés (matrícula, examen, certificación).
   - Finanzas queda disponible para cuando quieras agregar metas («+ Nueva meta»).
-- **Hoy › Tu día** muestra los hábitos (Leer 20 min, Rutina facial) y las citas que vencen en los próximos 14 días.
+- Los hábitos se marcan solo en Metas (puntos de los últimos 7 días); «Tu día» en Hoy queda igual que antes.
 - Datos en `program.goals`; se incluyen en las copias y en la sincronización con la nube.
 
 # EVÓ r122 · Nube (Supabase) y foto con IA
