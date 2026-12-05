@@ -1,6 +1,6 @@
 // EVÓ · Analiza la foto de una comida con Claude (visión) y devuelve kcal y macros aproximados.
 // Requiere sesión (verify_jwt) y el secret ANTHROPIC_API_KEY en Supabase › Edge Functions › Secrets.
-// Opcionales: EVO_MODEL (por defecto claude-opus-5-5) y ANTHROPIC_VERSION.
+// Opcionales: EVO_MODEL (por defecto claude-opus-5-5), ANTHROPIC_VERSION y ALLOWED_EMAILS (correos separados por comas).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const CORS = {
@@ -63,6 +63,15 @@ const clamp = (v: unknown, max: number) => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
+  // Solo usuarios con sesión: se valida el token con Supabase Auth (la clave pública sola no basta).
+  const auth = req.headers.get("Authorization") || "";
+  const who = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+    headers: { Authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") || "" },
+  });
+  const user = who.ok ? await who.json().catch(() => null) : null;
+  if (!user?.id) return json({ error: "Inicia sesión en Perfil › Nube para usar la foto con IA" }, 401);
+  const allowed = (Deno.env.get("ALLOWED_EMAILS") || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (allowed.length && !allowed.includes(String(user.email || "").toLowerCase())) return json({ error: "Cuenta sin acceso a la IA" }, 403);
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "Falta configurar ANTHROPIC_API_KEY en Supabase" }, 500);
   let body: { image?: string; mediaType?: string; note?: string };
