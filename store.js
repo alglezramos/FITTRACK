@@ -44,7 +44,7 @@
       migrated = true;
     }
   }
-  const recordSignature = (part,value) => JSON.stringify(part === 'program' ? [value?.diary,value?.weeks,value?.sessions,value?.meds,value?.wellbeing,value?.customFoods,value?.foodEdits,value?.customMenus,value?.recipeEdits] : value);
+  const recordSignature = (part,value) => JSON.stringify(part === 'program' ? [value?.diary,value?.weeks,value?.sessions,value?.meds,value?.wellbeing,value?.customFoods,value?.foodEdits,value?.customMenus,value?.recipeEdits,value?.goals] : value);
   const signatures = {program:recordSignature('program',data.program),strength:recordSignature('strength',data.strength)};
   // Lo último escrito de cada parte; vacío si hubo migración pendiente de guardar.
   const written = {};

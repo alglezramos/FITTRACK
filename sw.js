@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r122-nube";
+const CACHE = "fittrack-r123-metas";
 const FILES = [
   "./",
   "./index.html",
@@ -23,6 +23,7 @@ const FILES = [
   "./food-photos.js",
   "./nutrition.js",
   "./program.js",
+  "./goals.js",
   "./progress-model.js",
   "./progress-ui.js",
   "./interaction.js",

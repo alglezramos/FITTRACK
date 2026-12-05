@@ -61,7 +61,7 @@
     program.view = "progress";
     program.progressTab = "history";
   }
-  if (!["home", "food", "training", "progress", "profile"].includes(program.view)) program.view = "home";
+  if (!["home", "food", "training", "progress", "goals", "profile"].includes(program.view)) program.view = "home";
   if (!program.panelIntro) {
     program.panelIntro = true;
     program.progressTab = "panel";
@@ -201,6 +201,8 @@
     root,
     rerender: show,
   });
+  // r123: metas del año (lectura, cuidado personal, educación…).
+  const goals = window.createFitGoals({ getProgram: () => program, persist, show: () => show(), escape, today });
   const challenges = window.createFitChallenges({
     getProgram: () => program,
     persist,
@@ -438,7 +440,7 @@
     items.push({ ok: C.has(d.steps), icon: "👣", name: "Pasos", info: C.has(d.steps) ? fmt(d.steps) : "Pasos del día", act: 'data-jump="sec-quick" data-focus="steps"', btn: "Anotar" });
     items.push({ ok: !!d.closed, icon: "✅", name: "Cerrar día", info: d.closed ? "Día completo" : "Cuando tengas la comida y el Whoop final", act: 'data-jump="sec-quick" data-focus="closed"', btn: "Cerrar" });
     const doneN = items.filter((x) => x.ok).length;
-    const todoCard = `<article class="dash-card todo-card"><div class="dash-head"><span>📋 Tu día</span><strong class="${doneN === items.length ? "good" : ""}">${doneN} de ${items.length} listos</strong></div>${bar(doneN, items.length)}<ul class="todo-list">${items.map((x) => `<li class="${x.ok ? "is-ok" : ""}"><span class="todo-check" aria-hidden="true">${x.ok ? "✓" : ""}</span><span class="todo-txt"><b>${x.icon} ${x.name}</b><small>${x.info}</small></span>${x.ok ? `<button type="button" class="todo-btn quiet" ${x.act}>Ver</button>` : `<button type="button" class="todo-btn" ${x.act}>${x.btn}</button>`}<span class="sr-only">${x.ok ? "Hecho" : "Pendiente"}</span></li>`).join("")}</ul></article>`;
+    const todoCard = `<article class="dash-card todo-card"><div class="dash-head"><span>📋 Tu día</span><strong class="${doneN === items.length ? "good" : ""}">${doneN} de ${items.length} listos</strong></div>${bar(doneN, items.length)}<ul class="todo-list">${items.map((x) => `<li class="${x.ok ? "is-ok" : ""}"><span class="todo-check" aria-hidden="true">${x.ok ? "✓" : ""}</span><span class="todo-txt"><b>${x.icon} ${x.name}</b><small>${x.info}</small></span>${x.ok ? `<button type="button" class="todo-btn quiet" ${x.okAct || x.act}>${x.okBtn || "Ver"}</button>` : `<button type="button" class="todo-btn" ${x.act}>${x.btn}</button>`}<span class="sr-only">${x.ok ? "Hecho" : "Pendiente"}</span></li>`).join("")}</ul></article>`;
     return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
   }
   insights = window.createFitPanel({ getProgram: () => program, week, today, escape, weightOn, bar, kcalTarget });
@@ -587,6 +589,7 @@
     }
     if (view === "training") content = training();
     if (view === "progress") content = progress();
+    if (view === "goals") content = goals.render();
     // r110: Perfil = la sección de configuración (antes «Opciones», escondida al pie).
     const settingsEl = document.getElementById("settings");
     if (settingsEl) settingsEl.hidden = view !== "profile";
@@ -629,6 +632,8 @@
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.goalHabit && (b.dataset.date || today()) > today()) return alert("Solo puedes marcar hoy o días anteriores.");
+    if (goals.click(b)) return;
     if (b.dataset.histOpen) {
       program.view = "home";
       goDate(b.dataset.histOpen);
@@ -810,6 +815,12 @@
     ) {
       persist();
       show();
+    }
+  });
+  root.addEventListener("submit", (e) => {
+    if (e.target.closest("[data-goal-book-add],[data-goal-page],[data-goal-visit],#goalAddForm")) {
+      e.preventDefault();
+      if (e.target.checkValidity()) goals.submit(e.target);
     }
   });
   root.addEventListener("submit", (e) => {
