@@ -1,0 +1,266 @@
+// r122 · Nube (Supabase): respaldo y sincronización entre dispositivos.
+// La app sigue guardando primero en este dispositivo (funciona sin conexión);
+// cuando hay sesión, cada cambio se sube a la nube y al abrir se baja lo más nuevo.
+// Si dos dispositivos cambiaron cosas distintas, se combinan (misma lógica que entre pestañas).
+// Si cambiaron el mismo dato, se pregunta cuál conservar. Las fotos propias de alimentos no se suben.
+(function (g) {
+  const URL_BASE = "https://ckfmysufhrtnzgnsxfdy.supabase.co";
+  const KEY = "sb_publishable_hhXjCPMpNq6AEfCZcT-R4A_kuySNOlI";
+  const STATE = "fittrack.data.v2.nube";
+  const PARTS = ["program", "strength"];
+  const parse = (s) => { try { return JSON.parse(s || "null"); } catch { return null; } };
+  const load = () => { try { return parse(localStorage.getItem(STATE)) || {}; } catch { return {}; } };
+  let st = load();
+  const save = () => { try { localStorage.setItem(STATE, JSON.stringify(st)); } catch {} };
+  const reloadState = () => { st = load(); };
+  const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const stable = (v) =>
+    Array.isArray(v) ? "[" + v.map(stable).join(",") + "]"
+    : isObj(v) ? "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}"
+    : v == null ? "null" : JSON.stringify(v);
+  const pick = (o) => ({ program: o?.program ?? null, strength: o?.strength ?? null });
+  const local = () => ({ program: g.FitStore.get("program"), strength: g.FitStore.get("strength") });
+  const same = (a, b) => stable(pick(a)) === stable(pick(b));
+  const device = () => (/iPhone|Android|Mobile/i.test(navigator.userAgent || "") ? "celular" : "computadora");
+  let status = { text: "", kind: "" }, busy = null, timer = null, applying = false, conflict = null;
+
+  // ---------- Autenticación (REST de Supabase, sin librerías) ----------
+  const authFetch = async (path, body) => {
+    const r = await fetch(URL_BASE + "/auth/v1/" + path, {
+      method: "POST",
+      headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(j.msg || j.error_description || j.message || "Error " + r.status);
+    return j;
+  };
+  const keepSession = (j) => {
+    st.session = {
+      access_token: j.access_token,
+      refresh_token: j.refresh_token,
+      expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
+      user: { id: j.user?.id, email: j.user?.email },
+    };
+    save();
+  };
+  const token = async () => {
+    reloadState();
+    const s = st.session;
+    if (!s) throw Object.assign(Error("Sin sesión"), { noSession: true });
+    if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
+    try {
+      keepSession(await authFetch("token?grant_type=refresh_token", { refresh_token: s.refresh_token }));
+    } catch (e) {
+      // Sin conexión (o fallo de red): se conserva la sesión y se reintenta después.
+      if (navigator.onLine === false || e instanceof TypeError) throw e;
+      delete st.session; save(); render();
+      throw Object.assign(Error("La sesión venció: vuelve a entrar"), { noSession: true });
+    }
+    return st.session.access_token;
+  };
+  const rest = async (method, query, body, prefer) => {
+    const r = await fetch(URL_BASE + "/rest/v1/evo_state" + query, {
+      method,
+      headers: {
+        apikey: KEY,
+        Authorization: "Bearer " + (await token()),
+        "Content-Type": "application/json",
+        ...(prefer ? { Prefer: prefer } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw Error((j && (j.message || j.hint)) || "Error " + r.status);
+    return j;
+  };
+
+  // ---------- Sincronización ----------
+  const setStatus = (text, kind = "") => { status = { text, kind }; render(); };
+  const applyRemote = (row) => {
+    applying = true;
+    try { g.FitStore.replaceAll(pick(row)); } finally { applying = false; }
+    st.cloudRev = row.cloud_rev;
+    st.base = JSON.stringify(pick(row));
+    st.dirty = false;
+    st.lastSync = new Date().toISOString();
+    save();
+    try { sessionStorage.setItem("fittrack.data.v2.aviso", "☁️ Actualizado con lo último de la nube"); } catch {}
+    setTimeout(() => location.reload(), 50);
+  };
+  const markSynced = (row, data) => {
+    st.cloudRev = row.cloud_rev;
+    st.base = JSON.stringify(pick(data));
+    st.dirty = false;
+    st.lastSync = new Date().toISOString();
+    save();
+    setStatus("Sincronizado", "ok");
+    const el = document.getElementById("saveState");
+    if (el && /Guardado/.test(el.textContent)) { el.className = "save-state ok"; el.textContent = "☁️ Guardado y sincronizado"; }
+  };
+  const push = async (data, expectedRev) => {
+    const body = { ...pick(data), device: device() };
+    if (expectedRev == null) {
+      const rows = await rest("POST", "", body, "return=representation");
+      return rows[0];
+    }
+    const rows = await rest("PATCH", `?user_id=eq.${st.session.user.id}&cloud_rev=eq.${expectedRev}`, body, "return=representation");
+    return rows[0] || null; // null = otro dispositivo subió antes
+  };
+  const merge = (base, ours, theirs) => {
+    const out = {};
+    for (const p of PARTS) {
+      const r = g.FitStore._merge3(base?.[p] ?? undefined, ours[p] ?? undefined, theirs[p] ?? undefined);
+      if (!r.ok) return null;
+      out[p] = r.value ?? null;
+    }
+    return out;
+  };
+  // Sin registros propios: un dispositivo recién instalado (solo valores por defecto) adopta la nube.
+  const filled = (v) => v && typeof v === "object" && Object.keys(v).length > 0;
+  const isEmpty = (d) => {
+    const p = d.program || {}, s = d.strength || {};
+    return !filled(p.diary) && !(p.sessions || []).length && !filled(p.weeks) && !filled(s.sets) && !filled(s.weights) && !filled(s.completed) && !filled(s.completedDates);
+  };
+
+  const syncOnce = async () => {
+    reloadState();
+    if (!st.session) return;
+    if (g.FitStore.isLocked()) return setStatus("Datos locales bloqueados: no se sincroniza", "fail");
+    if (navigator.onLine === false) return setStatus(st.dirty ? "Sin conexión · cambios pendientes de subir" : "Sin conexión", "");
+    setStatus("Sincronizando…");
+    const rows = await rest("GET", `?user_id=eq.${st.session.user.id}&select=program,strength,cloud_rev,updated_at,device`);
+    const remote = rows[0];
+    const mine = local();
+    if (!remote) {
+      if (isEmpty(mine)) return setStatus("Nube vacía", "");
+      const row = await push(mine, null);
+      return markSynced(row, mine);
+    }
+    if (st.cloudRev === remote.cloud_rev) {
+      if (!st.dirty && same(mine, parse(st.base))) return markSynced(remote, mine);
+      const row = await push(mine, remote.cloud_rev);
+      if (row) return markSynced(row, mine);
+      return syncOnce(); // otro dispositivo subió justo antes
+    }
+    // La nube cambió desde la última vez (u este dispositivo nunca se sincronizó).
+    if (same(mine, remote)) return markSynced(remote, mine);
+    const base = parse(st.base);
+    const localChanged = st.cloudRev == null ? !isEmpty(mine) : st.dirty || !same(mine, base);
+    if (!localChanged) return applyRemote(remote);
+    const merged = st.cloudRev == null ? null : merge(base, mine, pick(remote));
+    if (!merged) {
+      conflict = remote;
+      return setStatus(st.cloudRev == null
+        ? "Este dispositivo y la nube tienen datos distintos. Elige cuál conservar."
+        : "Este dispositivo y otro cambiaron el mismo dato. Elige cuál conservar.", "fail");
+    }
+    const row = await push(merged, remote.cloud_rev);
+    if (!row) return syncOnce();
+    st.cloudRev = row.cloud_rev;
+    applyRemote({ ...merged, cloud_rev: row.cloud_rev });
+  };
+  const sync = () => {
+    if (busy) { busy.again = true; return busy.p; }
+    busy = { again: false };
+    busy.p = (async () => {
+      try {
+        do { busy.again = false; await syncOnce(); } while (busy.again);
+      } catch (e) {
+        setStatus(e.noSession ? e.message : "No se pudo sincronizar: " + (e.message || e) + (st.dirty ? " · los cambios quedan pendientes" : ""), "fail");
+      } finally { busy = null; }
+    })();
+    return busy.p;
+  };
+  const schedule = (ms = 2500) => { clearTimeout(timer); timer = setTimeout(sync, ms); };
+
+  // Cada guardado local marca cambios pendientes y programa la subida.
+  g.addEventListener?.("evo:saved", () => {
+    if (applying) return;
+    reloadState();
+    if (!st.session) return;
+    st.dirty = true; save();
+    schedule();
+  });
+  g.addEventListener?.("online", () => schedule(500));
+  document.addEventListener?.("visibilitychange", () => {
+    if (document.hidden) { if (st.dirty && timer) { clearTimeout(timer); sync(); } }
+    else schedule(300);
+  });
+
+  // ---------- Interfaz (Perfil › Nube) ----------
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const when = (iso) => iso ? new Date(iso).toLocaleString("es-CR", { dateStyle: "short", timeStyle: "short" }) : "nunca";
+  function render() {
+    const el = document.getElementById("cloudCard");
+    if (!el) return;
+    reloadState();
+    const s = st.session;
+    const msg = status.text ? `<p class="tiny cloud-status ${status.kind}" role="status">${esc(status.text)}</p>` : "";
+    if (!s) {
+      el.innerHTML = `<p class="pf-lead">Entra con tu cuenta para respaldar tus registros en la nube y verlos igual en el celular y la computadora.</p>
+        <form id="cloudLogin" class="fields pf-grid">
+          <label>Correo <input name="email" type="email" autocomplete="username" required></label>
+          <label>Contraseña <input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+          <div class="cloud-actions"><button class="primary" type="submit" data-cloud-act="in">Entrar</button>
+          <button type="submit" data-cloud-act="up">Crear cuenta</button></div>
+        </form>${msg}`;
+      return;
+    }
+    el.innerHTML = `<p class="pf-lead">Conectado como <b>${esc(s.user?.email)}</b>.</p>
+      <p class="tiny">Última sincronización: ${when(st.lastSync)}${st.dirty ? " · hay cambios pendientes de subir" : ""}</p>${msg}
+      ${conflict ? `<div class="cloud-actions"><button type="button" class="primary" data-cloud="keep-cloud">Usar la nube (${esc(conflict.device || "otro dispositivo")}, ${when(conflict.updated_at)})</button>
+        <button type="button" data-cloud="keep-local">Usar este dispositivo</button></div>
+        <p class="tiny">Lo que no elijas no se pierde: queda en la copia diaria de la nube o puedes descargar una copia antes.</p>` : ""}
+      <div class="cloud-actions"><button type="button" data-cloud="now">Sincronizar ahora</button>
+      <button type="button" data-cloud="out">Cerrar sesión</button></div>`;
+  }
+  document.addEventListener?.("submit", async (e) => {
+    if (e.target.id !== "cloudLogin") return;
+    e.preventDefault();
+    const f = e.target, act = e.submitter?.dataset.cloudAct || "in";
+    const email = f.email.value.trim(), password = f.password.value;
+    setStatus(act === "up" ? "Creando cuenta…" : "Entrando…");
+    try {
+      if (act === "up") {
+        const j = await authFetch("signup", { email, password });
+        if (!j.access_token) return setStatus("Cuenta creada. Confírmala con el enlace del correo y luego entra.", "ok");
+        keepSession(j);
+      } else keepSession(await authFetch("token?grant_type=password", { email, password }));
+      st.cloudRev = undefined; st.base = undefined; st.dirty = false; save();
+      setStatus("Sesión iniciada");
+      sync();
+    } catch (err) {
+      setStatus(/invalid login/i.test(err.message) ? "Correo o contraseña incorrectos" : /not confirmed/i.test(err.message) ? "Falta confirmar el correo" : err.message, "fail");
+    }
+  });
+  document.addEventListener?.("click", async (e) => {
+    const b = e.target.closest?.("[data-cloud]");
+    if (!b) return;
+    const a = b.dataset.cloud;
+    if (a === "now") return sync();
+    if (a === "out") {
+      if (st.dirty && !confirm("Hay cambios sin subir. Si cierras sesión, solo quedarán en este dispositivo. ¿Cerrar sesión?")) return;
+      st = {}; save(); conflict = null; status = { text: "", kind: "" }; render();
+      return;
+    }
+    if (a === "keep-cloud" && conflict) {
+      if (!confirm("Se reemplazarán los registros de este dispositivo por los de la nube. ¿Seguir?")) return;
+      try { g.FitStore.snapshotBeforeImport(); } catch {}
+      const r = conflict; conflict = null; applyRemote(r);
+    }
+    if (a === "keep-local" && conflict) {
+      if (!confirm("Se reemplazará lo que hay en la nube por los registros de este dispositivo (la versión anterior queda en la copia diaria de la nube). ¿Seguir?")) return;
+      const r = conflict; conflict = null;
+      try {
+        const mine = local();
+        const row = await push(mine, r.cloud_rev);
+        if (row) markSynced(row, mine); else sync();
+      } catch (err) { setStatus("No se pudo subir: " + err.message, "fail"); }
+    }
+  });
+  const start = () => { render(); if (load().session) schedule(800); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+  g.FitCloud = { sync, token, state: () => ({ ...load(), session: !!load().session }) };
+})(window);
