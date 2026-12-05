@@ -1,3 +1,13 @@
+# EVÓ r122 · Nube (Supabase) y foto con IA
+
+Basada en r121.
+
+- **Nube (Perfil › 6 · Nube):** cuenta con correo y contraseña en Supabase (proyecto «EVO Fittracker»). La app sigue guardando primero en el dispositivo y funciona sin conexión; con sesión, cada cambio se sube a los ~2 s y al abrir o volver a la app se baja lo más nuevo. Si dos dispositivos cambian cosas distintas se combinan; si cambian el mismo dato, se pregunta cuál conservar. La nube guarda además una copia por día (`evo_snapshots`). Las fotos propias de alimentos no se suben.
+- **Foto con IA (Comida › Registro del día › 📷 Foto IA):** toma o elige una foto; la función `analizar-comida` (Supabase Edge Function con Claude) estima cada componente con gramos, kcal, proteína, carbohidratos, grasas y fibra. Se pueden quitar componentes, cambiar nombre y tiempo de comida, añadir un detalle y recalcular. Al registrar queda como una comida con sus macros (marcada 📷, `source: "ia"`). Requiere sesión y el secret `ANTHROPIC_API_KEY` en Supabase.
+- Código de la función en `supabase/functions/analizar-comida/`. Tablas: `evo_state` (una fila por usuario, RLS) y `evo_snapshots`.
+
+Datos: no cambian claves ni IDs. Nueva clave local `fittrack.data.v2.nube` (sesión y estado de sincronización).
+
 # EVÓ r90 · Tira semanal y «Tu día»
 
 Basada en r89.

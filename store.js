@@ -112,6 +112,8 @@
     return next;
   };
   const FLASH = KEY + ".aviso";
+  // r122: avisa a la nube (cloud.js) de cada guardado correcto.
+  const notify = (part) => { try { if (typeof CustomEvent === "function") g.dispatchEvent?.(new CustomEvent("evo:saved", { detail: { part } })); } catch {} };
   let merging = false;
   const write = () => {
     if (locked) throw Object.assign(Error(locked), { locked: true });
@@ -341,6 +343,7 @@
       written[part] = json;
       lastOk = true;
       mark(true);
+      notify(part);
     },
     // true si el último intento de guardado funcionó.
     ok: () => lastOk,
@@ -378,6 +381,7 @@
       }
       document.getElementById("storeBanner")?.remove();
       mark(true);
+      notify("all");
     },
     exportBackup,
     backupNotice,

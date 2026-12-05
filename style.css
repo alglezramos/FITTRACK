@@ -3534,3 +3534,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .explore-weight-editor article {margin:12px 0;padding:12px}
 .explore-line circle:focus-visible {outline:none;stroke:#fff;stroke-width:3px}
 .explore-tabs {position:static}
+
+/* r122 · Nube */
+#cloudCard .cloud-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; grid-column: 1 / -1; }
+#cloudCard .cloud-status { margin-top: 8px; }
+#cloudCard .cloud-status.ok { color: var(--good); }
+#cloudCard .cloud-status.fail { color: var(--bad); }
+#aiPanel { border: 1px solid var(--accent); border-radius: 14px; padding: 14px; margin: 12px 0; display: grid; gap: 10px; }
+#aiPanel .ai-photo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; }
+#aiPanel .ai-items { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+#aiPanel .ai-total { font-size: 1.05em; }
+#aiPanel .ai-error { color: var(--bad); }

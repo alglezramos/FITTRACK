@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r121-interactive";
+const CACHE = "fittrack-r122-nube";
 const FILES = [
   "./",
   "./index.html",
@@ -32,6 +32,8 @@ const FILES = [
   "./weight.js",
   "./panel.js",
   "./settings.js",
+  "./cloud.js",
+  "./ai-food.js",
   "./assets/peso_muerto_kettlebell.jpg",
   "./assets/remo_kettlebell.jpg",
   "./assets/curl_ez_scott.jpg",

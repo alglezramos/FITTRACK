@@ -1,0 +1,125 @@
+// EVÓ · Analiza la foto de una comida con Claude (visión) y devuelve kcal y macros aproximados.
+// Requiere sesión (verify_jwt) y el secret ANTHROPIC_API_KEY en Supabase › Edge Functions › Secrets.
+// Opcionales: EVO_MODEL (por defecto claude-opus-5-5) y ANTHROPIC_VERSION.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_B64 = 7_000_000; // ~5 MB de imagen
+
+const nutr = {
+  kcal: { type: "number", description: "Kilocalorías estimadas" },
+  protein: { type: "number", description: "Proteína en gramos" },
+  carbs: { type: "number", description: "Carbohidratos en gramos" },
+  fat: { type: "number", description: "Grasas en gramos" },
+  fiber: { type: "number", description: "Fibra en gramos" },
+};
+const TOOL = {
+  name: "registrar_estimacion",
+  description: "Devuelve la estimación nutricional de la comida de la foto.",
+  input_schema: {
+    type: "object",
+    properties: {
+      is_food: { type: "boolean", description: "false si la foto no muestra comida o bebida" },
+      dish: { type: "string", description: "Nombre corto del plato en español (máx. 60 caracteres)" },
+      items: {
+        type: "array",
+        description: "Cada componente visible del plato",
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "Alimento en español" },
+            grams: { type: "number", description: "Porción estimada en gramos (o ml si es bebida)" },
+            ...nutr,
+          },
+          required: ["name", "grams", "kcal", "protein", "carbs", "fat", "fiber"],
+        },
+      },
+      confidence: { type: "string", enum: ["alta", "media", "baja"] },
+      notes: { type: "string", description: "Supuestos clave en una o dos frases (aceite, salsa, tamaño de porción)" },
+    },
+    required: ["is_food", "dish", "items", "confidence", "notes"],
+  },
+};
+const SYSTEM =
+  "Eres un nutricionista que estima porciones a partir de fotos. El usuario vive en Costa Rica; reconoce platos ticos " +
+  "(gallo pinto, casado, chifrijo, arroz con pollo, picadillos, plátano maduro, tortillas, natilla, etc.). " +
+  "Identifica cada componente visible, estima su peso usando referencias del plato, cubiertos o manos, y calcula kcal, " +
+  "proteína, carbohidratos, grasas y fibra con valores de referencia tipo USDA. Incluye el aceite o la grasa de cocción " +
+  "probable y las salsas visibles. Sé realista: no redondees a la baja. Responde solo con la herramienta.";
+
+const clamp = (v: unknown, max: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(Math.max(Math.round(n * 10) / 10, 0), max) : 0;
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) return json({ error: "Falta configurar ANTHROPIC_API_KEY en Supabase" }, 500);
+  let body: { image?: string; mediaType?: string; note?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "Solicitud no válida" }, 400);
+  }
+  const image = String(body.image || "").replace(/^data:[^,]+,/, "");
+  const mediaType = TYPES.includes(String(body.mediaType)) ? String(body.mediaType) : "image/jpeg";
+  if (!image || image.length > MAX_B64) return json({ error: "Falta la foto o es demasiado grande" }, 400);
+  const note = String(body.note || "").slice(0, 300);
+
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": Deno.env.get("ANTHROPIC_VERSION") || "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: Deno.env.get("EVO_MODEL") || "claude-opus-5-5",
+      max_tokens: 1500,
+      system: SYSTEM,
+      tools: [TOOL],
+      tool_choice: { type: "tool", name: TOOL.name },
+      messages: [{
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: mediaType, data: image } },
+          { type: "text", text: note ? `Detalle del usuario: ${note}` : "Estima esta comida." },
+        ],
+      }],
+    }),
+  });
+  const out = await r.json().catch(() => null);
+  if (!r.ok) {
+    console.error("anthropic", r.status, JSON.stringify(out)?.slice(0, 500));
+    return json({ error: `El servicio de IA respondió ${r.status}: ${out?.error?.message || "error"}` }, 502);
+  }
+  const est = out?.content?.find((c: { type: string }) => c.type === "tool_use")?.input;
+  if (!est) return json({ error: "La IA no devolvió una estimación" }, 502);
+  const items = (Array.isArray(est.items) ? est.items : []).slice(0, 20).map((i: Record<string, unknown>) => ({
+    name: String(i.name || "Alimento").slice(0, 80),
+    grams: clamp(i.grams, 5000),
+    kcal: clamp(i.kcal, 5000),
+    protein: clamp(i.protein, 500),
+    carbs: clamp(i.carbs, 1000),
+    fat: clamp(i.fat, 500),
+    fiber: clamp(i.fiber, 200),
+  }));
+  return json({
+    is_food: est.is_food !== false && items.length > 0,
+    dish: String(est.dish || "Comida (foto)").slice(0, 60),
+    items,
+    confidence: ["alta", "media", "baja"].includes(est.confidence) ? est.confidence : "media",
+    notes: String(est.notes || "").slice(0, 400),
+    model: out.model,
+  });
+});
