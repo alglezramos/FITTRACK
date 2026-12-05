@@ -3545,3 +3545,31 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 #aiPanel .ai-items { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 #aiPanel .ai-total { font-size: 1.05em; }
 #aiPanel .ai-error { color: var(--bad); }
+
+/* r123 · Metas */
+#appTabs { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+#appTabs button span { font-size: clamp(11px, 3vw, 14px); }
+.goal-area .goal { border-top: 1px solid var(--line, rgba(255,255,255,.08)); padding: 12px 0 6px; display: grid; gap: 8px; }
+.goal-area .goal:first-of-type { border-top: 0; }
+.goal-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-weight: 700; }
+.goal-head strong { white-space: nowrap; }
+.goal-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; background: var(--accent); }
+.goal-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.goal-dot { min-height: 40px; border-radius: 10px; padding: 0; font-weight: 700; }
+.goal-dot.on { background: var(--good) !important; color: #0b0d12 !important; border-color: transparent !important; }
+.goal-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.goal-steps li { display: flex; gap: 10px; align-items: center; }
+.goal-steps li.is-done span { opacity: .75; text-decoration: line-through; }
+.goal-check { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px; flex: none; font-weight: 800; }
+.goal-check[aria-pressed="true"] { background: var(--good) !important; color: #0b0d12 !important; border-color: transparent !important; }
+.goal-books { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.goal-book { display: grid; gap: 8px; }
+.goal-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.goal-inline label { flex: 1 1 120px; }
+.goal-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; }
+.goal-tag.ok { background: var(--good-soft); color: var(--good); }
+.goal-tag.warn { background: var(--bad-soft); color: var(--bad); }
+.goal-del { justify-self: start; font-size: 12px; opacity: .7; }
+.goal-add summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.goal-area .goal-del { background: none !important; border: 0 !important; padding: 2px 0 !important; min-height: 0 !important; text-decoration: underline; color: var(--muted, #8a93a6) !important; font-weight: 500; }

@@ -1,3 +1,15 @@
+# EVÓ r123 · Metas del año
+
+Basada en r122.
+
+- **Nueva pestaña Metas**: EVÓ pasa a ser tracker de metas por área, con avance global y por área.
+  - Lectura: 12 libros en 2027 con título, autor y páginas (ritmo esperado frente al real), y hábito «Leer 20 min».
+  - Cuidado personal: rutina facial cada noche (hábito), limpieza dental cada 6 meses y chequeo médico anual (citas con próxima fecha).
+  - Educación (hitos con fecha límite 31-dic-2027): PMP (matrícula del curso de 35 h, solicitud a PMI, examen, certificación), ASCM Supply Chain Procurement Certificate y certificación de inglés (matrícula, examen, certificación).
+  - Finanzas queda disponible para cuando quieras agregar metas («+ Nueva meta»).
+- **Hoy › Tu día** muestra los hábitos (Leer 20 min, Rutina facial) y las citas que vencen en los próximos 14 días.
+- Datos en `program.goals`; se incluyen en las copias y en la sincronización con la nube.
+
 # EVÓ r122 · Nube (Supabase) y foto con IA
 
 Basada en r121.
