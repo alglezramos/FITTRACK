@@ -1,3 +1,5 @@
+// r125 · Sincronización automática: si dos dispositivos cambiaron el mismo dato, gana el cambio más reciente
+// (sin preguntar) y la app revisa la nube cada minuto y al volver a la pestaña.
 // r122 · Nube (Supabase): respaldo y sincronización entre dispositivos.
 // La app sigue guardando primero en este dispositivo (funciona sin conexión);
 // cuando hay sesión, cada cambio se sube a la nube y al abrir se baja lo más nuevo.
@@ -94,7 +96,7 @@
     st.dirty = false;
     st.lastSync = new Date().toISOString();
     save();
-    setStatus("Sincronizado", "ok");
+    setStatus("Sincronizado · al día con lo más reciente", "ok");
     const el = document.getElementById("saveState");
     if (el && /Guardado/.test(el.textContent)) { el.className = "save-state ok"; el.textContent = "☁️ Guardado y sincronizado"; }
   };
@@ -107,13 +109,35 @@
     const rows = await rest("PATCH", `?user_id=eq.${st.session.user.id}&cloud_rev=eq.${expectedRev}`, body, "return=representation");
     return rows[0] || null; // null = otro dispositivo subió antes
   };
-  const merge = (base, ours, theirs) => {
-    const out = {};
-    for (const p of PARTS) {
-      const r = g.FitStore._merge3(base?.[p] ?? undefined, ours[p] ?? undefined, theirs[p] ?? undefined);
-      if (!r.ok) return null;
-      out[p] = r.value ?? null;
+  // Combinación de tres vías dato por dato; si ambos lados cambiaron el mismo dato, gana el más reciente.
+  const sk = (v) => (v === undefined ? "~" : stable(v));
+  const byId = (a) => Array.isArray(a) && a.every((x) => isObj(x) && typeof x.id === "string") && new Set(a.map((x) => x.id)).size === a.length;
+  const merge3 = (base, ours, theirs, oursWins) => {
+    const so = sk(ours), sth = sk(theirs);
+    if (so === sth) return ours;
+    const sb = sk(base);
+    if (sb === so) return theirs;
+    if (sb === sth) return ours;
+    if (isObj(ours) && isObj(theirs)) {
+      const b = isObj(base) ? base : {}, out = {};
+      for (const k of new Set([...Object.keys(b), ...Object.keys(theirs), ...Object.keys(ours)])) {
+        const v = merge3(b[k], ours[k], theirs[k], oursWins);
+        if (v !== undefined) out[k] = v;
+      }
+      return out;
     }
+    if (byId(ours) && byId(theirs) && (base === undefined || byId(base))) {
+      const map = (a) => Object.fromEntries((a || []).map((x) => [x.id, x]));
+      const m = merge3(map(base), map(ours), map(theirs), oursWins);
+      const first = oursWins ? ours : theirs, second = oursWins ? theirs : ours;
+      const order = [...first.map((x) => x.id), ...second.map((x) => x.id).filter((id) => !first.some((x) => x.id === id))];
+      return order.filter((id) => m[id] !== undefined).map((id) => m[id]);
+    }
+    return oursWins ? ours : theirs; // mismo dato cambiado en los dos lados: el más reciente
+  };
+  const merge = (base, ours, theirs, oursWins) => {
+    const out = {};
+    for (const p of PARTS) out[p] = merge3(base?.[p] ?? undefined, ours[p] ?? undefined, theirs[p] ?? undefined, oursWins) ?? null;
     return out;
   };
   // Sin registros propios: un dispositivo recién instalado (solo valores por defecto) adopta la nube.
@@ -148,16 +172,15 @@
     const base = parse(st.base);
     const localChanged = st.cloudRev == null ? !isEmpty(mine) : st.dirty || !same(mine, base);
     if (!localChanged) return applyRemote(remote);
-    const merged = st.cloudRev == null ? null : merge(base, mine, pick(remote));
-    if (!merged) {
-      conflict = remote;
-      return setStatus(st.cloudRev == null
-        ? "Este dispositivo y la nube tienen datos distintos. Elige cuál conservar."
-        : "Este dispositivo y otro cambiaron el mismo dato. Elige cuál conservar.", "fail");
-    }
+    // Los dos lados cambiaron: se combina y, donde chocan, gana el cambio más reciente.
+    conflict = null;
+    const remoteAt = Date.parse(remote.updated_at) || 0;
+    const oursWins = (st.localAt || 0) > remoteAt;
+    const merged = merge(st.cloudRev == null ? undefined : base, mine, pick(remote), oursWins);
+    if (same(merged, remote)) return applyRemote(remote);
     const row = await push(merged, remote.cloud_rev);
     if (!row) return syncOnce();
-    st.cloudRev = row.cloud_rev;
+    if (same(merged, mine)) return markSynced(row, mine);
     applyRemote({ ...merged, cloud_rev: row.cloud_rev });
   };
   const sync = () => {
@@ -179,10 +202,18 @@
     if (applying) return;
     reloadState();
     if (!st.session) return;
-    st.dirty = true; save();
+    st.dirty = true; st.localAt = Date.now(); save();
     schedule();
   });
   g.addEventListener?.("online", () => schedule(500));
+  g.addEventListener?.("focus", () => schedule(300));
+  // Revisa la nube cada minuto mientras la app está abierta (sin interrumpir si estás escribiendo).
+  setInterval(() => {
+    if (document.hidden || busy || !load().session) return;
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    sync();
+  }, 60000);
   document.addEventListener?.("visibilitychange", () => {
     if (document.hidden) { if (st.dirty && timer) { clearTimeout(timer); sync(); } }
     else schedule(300);
