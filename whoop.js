@@ -1,6 +1,6 @@
 // r126 · Whoop: conexión (Perfil › 7 · Whoop) e importación automática del gasto diario.
 // - Necesita la sesión de la nube (Perfil › 6 · Nube). Los tokens del Whoop quedan en el servidor, nunca en el navegador.
-// - Al abrir la app (y como máximo cada 30 min) trae los últimos 7 días: kcal → «Whoop kcal» del día,
+// - Al abrir la app (y como máximo cada 30 min) trae los últimos 7 días: kcal → «Whoop kcal» del día, pasos → «Pasos»,
 //   y además strain, recuperación, VFC, pulso en reposo y sueño (diary[fecha].whoopInfo).
 // - No pisa un valor escrito a mano en un día ya cerrado.
 (function (g) {
@@ -40,6 +40,9 @@
       const d = (p.diary[w.date] ||= { meals: [], whoop: "", steps: "", extras: "", closed: false });
       const manualClosed = d.closed && d.whoop !== "" && d.whoop != null && d.whoopSrc !== "api";
       if (!manualClosed) { d.whoop = w.kcal; d.whoopSrc = "api"; }
+      // r128: pasos del Whoop (step_count del ciclo), con la misma regla: no pisa pasos escritos a mano en un día cerrado.
+      const manualSteps = d.closed && d.steps !== "" && d.steps != null && d.stepsSrc !== "api";
+      if (w.steps > 0 && !manualSteps) { d.steps = w.steps; d.stepsSrc = "api"; }
       d.whoopInfo = { strain: w.strain, final: !!w.final, recovery: w.recovery, rhr: w.rhr, hrv: w.hrv, sleepH: w.sleepH, sleepPerf: w.sleepPerf };
       for (const k of Object.keys(d.whoopInfo)) if (d.whoopInfo[k] == null) delete d.whoopInfo[k];
       if (JSON.stringify(d) !== before) changed++;
@@ -80,10 +83,10 @@
     const m = msg.text ? `<p class="tiny cloud-status ${msg.kind}" role="status">${esc(msg.text)}</p>` : "";
     if (!hasSession()) { el.innerHTML = `<p class="pf-lead">Primero entra con tu cuenta en <b>6 · Nube</b>; luego conecta el Whoop aquí.</p>${m}`; return; }
     el.innerHTML = s.connected
-      ? `<p class="pf-lead">✓ Whoop conectado. El gasto del día se carga solo al abrir la app (máximo cada 30 min), con strain, recuperación y sueño.</p>
+      ? `<p class="pf-lead">✓ Whoop conectado. El gasto y los pasos del día se cargan solos al abrir la app (máximo cada 30 min), con strain, recuperación y sueño.</p>
          <p class="tiny">Última importación: ${when(s.lastImport)}</p>${m}
          <div class="cloud-actions"><button type="button" data-whoop="import">Importar ahora</button><button type="button" data-whoop="off">Desconectar</button></div>`
-      : `<p class="pf-lead">Conecta tu Whoop para que las calorías gastadas, el strain, la recuperación y el sueño se carguen solos cada día.</p>${m}
+      : `<p class="pf-lead">Conecta tu Whoop para que las calorías gastadas, los pasos, el strain, la recuperación y el sueño se carguen solos cada día.</p>${m}
          <div class="cloud-actions"><button type="button" class="primary" data-whoop="on">Conectar Whoop</button></div>`;
   }
 

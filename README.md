@@ -1,3 +1,7 @@
+# EVÓ r128 · Pasos automáticos desde el Whoop
+
+- El Whoop automático también carga los **pasos** del día (campo `step_count` del ciclo, disponible en la API desde sep-2026, mismo permiso read:cycles). Misma regla que las kcal: no pisa pasos escritos a mano en un día cerrado; si los cambias a mano, quedan como manuales.
+
 # EVÓ r127 · Comidas en un toque y pronóstico de meta
 
 Basada en r126.

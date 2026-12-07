@@ -117,6 +117,7 @@ async function data(uid: string, days: number) {
         date: dayOf(c.start, c.timezone_offset),
         kcal: Math.round((c.score.kilojoule || 0) / 4.184),
         strain: r1(c.score.strain || 0),
+        steps: (() => { const s = Number(c.step_count ?? c.score?.step_count); return Number.isFinite(s) && s > 0 ? Math.round(s) : null; })(),
         final: !!c.end,
         recovery: rec?.recovery_score ?? null,
         rhr: rec?.resting_heart_rate ?? null,
