@@ -3658,3 +3658,8 @@ body.train-open { overflow: hidden; }
 .ot-chip:disabled { opacity: .45; }
 .forecast-card .dash-big strong { font-size: clamp(28px, 7vw, 38px); }
 .forecast-card .dash-head strong.good { color: var(--good); } .forecast-card .dash-head strong.warn { color: var(--accent); } .forecast-card .dash-head strong.bad { color: var(--bad); }
+
+/* r129 · Retos en su propia sección dentro de Entreno */
+#exerciseList .ex-section { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 2px 2px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+#exerciseList .ex-section h3 { margin: 0; color: var(--sec-retos); font-size: 18px; letter-spacing: .04em; text-transform: uppercase; }
+#exerciseList .ex-section span { color: var(--muted); font-size: 13px; }

@@ -13,7 +13,13 @@ const cardioAt = (i) => {
 };
 const dowOf = (dt) => (new Date(dt + "T12:00:00Z").getUTCDay() + 6) % 7;
 // Ejercicios de una rutina, con el calentamiento al inicio y el cardio final al cierre.
-const routineEx = (r) => EXERCISES.filter((x) => r >= 1 && (x.day === r || (x.every && (!x.only || x.only.includes(r)))));
+// r129: orden fijo: calentamiento y fuerza → cardio final → retos (en su propia sección).
+const exGroup = (x) => (x.goal ? 2 : x.every === "end" ? 1 : 0);
+const routineEx = (r) =>
+  EXERCISES.filter((x) => r >= 1 && (x.day === r || (x.every && (!x.only || x.only.includes(r)))))
+    .map((x, i) => [x, i])
+    .sort((a, b) => exGroup(a[0]) - exGroup(b[0]) || a[1] - b[1])
+    .map(([x]) => x);
 window.fitRoutineEx = routineEx;
 window.fitDayCardio = (dt) => (dt ? cardioAt(dowOf(dt)) : "");
 let state = { day: 1, week: 1, weights: {}, completed: {} };
@@ -591,7 +597,11 @@ function renderNow() {
             : ok
               ? '<span class="ex-chip is-done">✓ Hecha</span>'
               : '<span class="ex-chip">Pendiente</span>';
+        const sectionHead = x.goal && !(ex[i - 1] && ex[i - 1].goal)
+          ? '<div class="ex-section"><h3>Retos</h3><span>' + ex.filter((e) => e.goal && state.completed[weightKey(e.id)]).length + " de " + ex.filter((e) => e.goal).length + " · se suman solos a Progreso › Retos</span></div>"
+          : "";
         return (
+          sectionHead +
           '<article class="exercise exercise-minimal' + (isOpen ? " is-open" : " is-folded") + '"><div class="exTop">' +
           (x.image
             ? '<button class="exercise-photo" type="button" data-photo="' + x.id + '" aria-label="Ampliar imagen de ' + esc(x.name) + '"><img loading="lazy" src="' + x.image + '" alt="Referencia visual de ' + esc(x.name) + '"></button>'
