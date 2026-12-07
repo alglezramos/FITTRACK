@@ -187,6 +187,57 @@ window.createFitNutrition = function ({
       .join("");
     return `<article class="quick-repeat"><div class="card-head"><h3>Registro rápido</h3>${kindSel}</div><p class="tiny subtle">Elige una comida, ajusta la porción y confirma sus kcal y macros.</p>${rec ? `<h4 class="sub-title">Recientes</h4><div class="qr-list">${rec}</div>` : ""}${fav ? `<h4 class="sub-title">Recetas favoritas</h4><div class="qr-list">${fav}</div>` : ""}</article>`;
   }
+  // r127: «En un toque»: repetir lo de ayer y tus comidas más frecuentes sin pasar por la porción.
+  function renderOneTap() {
+    const Q = window.FitQuickMeals, dt = selectedDate();
+    if (!Q || !dt) return "";
+    const y = Q.yesterday(prog().diary, dt, kinds), fr = Q.frequent(prog().diary, dt);
+    if (!y.groups.length && !fr.length) return "";
+    const locked = dt > today();
+    const yHtml = y.groups.length
+      ? `<h4 class="sub-title">Repetir ayer <small>${escape(y.date)}</small></h4><div class="ot-list">${y.groups
+          .map((x) => `<button type="button" class="ot-chip" data-yest-kind="${escape(x.kind)}" ${locked ? "disabled" : ""}><span>${escape(x.kind)}</span><small>${x.meals.length > 1 ? x.meals.length + " comidas · " : escape(x.meals[0].name) + " · "}${fmt(x.kcal)} kcal</small><b aria-hidden="true">＋</b></button>`)
+          .join("")}${y.groups.length > 1 ? `<button type="button" class="ot-chip ot-all" data-yest-all ${locked ? "disabled" : ""}><span>Todo lo de ayer</span><small>${fmt(y.kcal)} kcal</small><b aria-hidden="true">＋</b></button>` : ""}</div>`
+      : "";
+    const fHtml = fr.length
+      ? `<h4 class="sub-title">Tus más frecuentes <small>últimos 30 días</small></h4><div class="ot-list">${fr
+          .map((e, i) => `<button type="button" class="ot-chip" data-freq="${i}" ${locked ? "disabled" : ""}><span>${escape(e.meal.name)}</span><small>${escape(e.kind)} · ${fmt(e.meal.kcal)} kcal · ${e.count}×</small><b aria-hidden="true">＋</b></button>`)
+          .join("")}</div>`
+      : "";
+    return `<article class="one-tap"><div class="card-head"><h3>⚡ En un toque</h3></div><p class="tiny subtle">Un toque y queda registrada en ${escape(dt)}. Puedes deshacerlo en el aviso.</p>${yHtml}${fHtml}</article>`;
+  }
+  // Registra varias comidas a la vez en la fecha activa, con «Deshacer».
+  function logCopies(list, label) {
+    const dt = selectedDate();
+    if (!dt || dt > today() || !list.length) return;
+    const old = JSON.stringify(prog().diary[dt] || null), d = JSON.parse(JSON.stringify(daily()));
+    d.meals ??= [];
+    for (const { meal, kind } of list) d.meals.push(window.FitQuickMeals.copyMeal(meal, stamp(), kind));
+    d.closed = false;
+    prog().diary[dt] = d;
+    if (!persist()) { if (old === "null") delete prog().diary[dt]; else prog().diary[dt] = JSON.parse(old); return; }
+    const after = JSON.stringify(d), kcal = list.reduce((n, x) => n + Number(x.meal.kcal), 0);
+    rerender();
+    EvoInteraction.toast(label + " · " + fmt(kcal) + " kcal", () => {
+      if (JSON.stringify(prog().diary[dt]) !== after) { EvoInteraction.toast("Hay cambios posteriores. Edita la comida desde el registro."); return; }
+      if (old === "null") delete prog().diary[dt]; else prog().diary[dt] = JSON.parse(old);
+      if (persist()) { rerender(); EvoInteraction.toast("Registro deshecho."); }
+    });
+  }
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-yest-kind],[data-yest-all],[data-freq]");
+    if (!b || b.disabled) return;
+    const Q = window.FitQuickMeals, dt = selectedDate();
+    if (b.dataset.freq !== undefined) {
+      const f = Q.frequent(prog().diary, dt)[Number(b.dataset.freq)];
+      if (f) logCopies([{ meal: f.meal, kind: f.kind }], "✓ " + f.meal.name);
+      return;
+    }
+    const y = Q.yesterday(prog().diary, dt, kinds);
+    const groups = b.hasAttribute("data-yest-all") ? y.groups : y.groups.filter((x) => x.kind === b.dataset.yestKind);
+    const list = groups.flatMap((x) => x.meals.map((meal) => ({ meal, kind: meal.kind })));
+    logCopies(list, b.hasAttribute("data-yest-all") ? "✓ Todo lo de ayer" : "✓ " + b.dataset.yestKind + " de ayer");
+  });
   const planRecipe = (day, kind) => {
     const group = menus.filter((r) => matches(r, kind));
     return (
@@ -228,7 +279,7 @@ window.createFitNutrition = function ({
         )
         .join("")}</nav>` +
       (tab === "log"
-        ? renderFoodLog() + renderRepeat() + renderLog() + renderDiary()
+        ? renderFoodLog() + renderOneTap() + renderRepeat() + renderLog() + renderDiary()
         : tab === "shopping"
         ? renderShopping()
         : tab === "catalog"

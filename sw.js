@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r126-entrenando-whoop";
+const CACHE = "fittrack-r127-toque-pronostico";
 const FILES = [
   "./",
   "./index.html",
@@ -36,6 +36,8 @@ const FILES = [
   "./settings.js",
   "./cloud.js",
   "./whoop.js",
+  "./quick-meals.js",
+  "./forecast.js",
   "./ai-food.js",
   "./assets/peso_muerto_kettlebell.jpg",
   "./assets/remo_kettlebell.jpg",
