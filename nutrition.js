@@ -61,40 +61,76 @@ window.createFitNutrition = function ({
     return p;
   };
   const selectedDate = date;
-  // r122: foto con IA (estado de la estimación en curso).
+  // r124: foto con IA en formato chat: foto + descripción → estimación → correcciones → registrar.
+  // ai = { status: "compose"|"loading"|"ready"|"error", photo, chat: [{role:"user",text}|{role:"ai",result}], off, dish, kind }
   let ai = null;
+  const MAX_TURNS = 13;
   const aiTotals = (list) => list.reduce((t, i) => ({ kcal: t.kcal + i.kcal, protein: t.protein + i.protein, carbs: t.carbs + i.carbs, fat: t.fat + i.fat, fiber: t.fiber + i.fiber }), { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 });
+  const aiLast = () => { for (let i = (ai?.chat || []).length - 1; i >= 0; i--) if (ai.chat[i].role === "ai") return ai.chat[i].result; return null; };
+  // Texto que se le reenvía a la IA como su respuesta anterior (para que entienda las correcciones).
+  const aiSummary = (r) => {
+    const t = aiTotals(r.items);
+    return `${r.reply || ""} Estimación: ${r.dish}. ${r.items.map((i) => `${i.name} ${fmt(i.grams)} g = ${fmt(i.kcal)} kcal (P ${fmt(i.protein)}, C ${fmt(i.carbs)}, G ${fmt(i.fat)}, F ${fmt(i.fiber)})`).join("; ")}. Total ${fmt(t.kcal)} kcal. Supuestos: ${r.notes || "—"}`.trim();
+  };
+  const aiBubble = (m, latest) => {
+    if (m.role === "user") return `<div class="ai-msg me"><p>${m.text ? escape(m.text) : '<span class="subtle">📷 Foto sin descripción</span>'}</p></div>`;
+    const r = m.result, t = aiTotals(r.items);
+    return `<div class="ai-msg bot${latest ? " latest" : ""}"><p>${escape(r.reply || (r.is_food ? "Esta es mi estimación." : "No reconocí comida en la foto."))}</p>${r.is_food ? `<small>${escape(r.dish)} · <b>${fmt(t.kcal)} kcal</b>${latest ? "" : " (versión anterior)"}</small>` : ""}</div>`;
+  };
   const aiPanel = () => {
     if (!ai) return "";
     const img = ai.photo ? `<img class="ai-photo" src="${ai.photo}" alt="Foto de la comida">` : "";
-    if (ai.status === "loading") return `<div class="ai-panel" id="aiPanel">${img}<p><b>Analizando la foto…</b> suele tardar 5–15 s.</p><button data-ai-cancel>Cancelar</button></div>`;
-    if (ai.status === "error") return `<div class="ai-panel" id="aiPanel">${img}<p class="ai-error">⚠️ ${escape(ai.error)}</p><div class="btn-row">${ai.photo ? '<button class="primary" data-ai-retry>Reintentar</button>' : ""}<button data-ai-cancel>Cerrar</button></div></div>`;
-    const r = ai.result, on = r.items.filter((_, n) => !ai.off.has(n)), t = aiTotals(on);
-    if (!r.is_food) return `<div class="ai-panel" id="aiPanel">${img}<p>No reconocí comida en la foto. ${escape(r.notes || "")}</p><button data-ai-cancel>Cerrar</button></div>`;
-    const kind = ai.kind || defaultKind();
-    return `<div class="ai-panel" id="aiPanel">${img}<div class="eyebrow">ESTIMACIÓN CON IA · CONFIANZA ${escape(r.confidence.toUpperCase())}</div>
+    const lastAi = ai.chat.map((m) => m.role).lastIndexOf("ai");
+    const thread = ai.chat.map((m, n) => aiBubble(m, n === lastAi && ai.status === "ready")).join("");
+    const r = ai.status === "ready" ? aiLast() : null;
+    let detail = "";
+    if (r && r.is_food) {
+      const on = r.items.filter((_, n) => !ai.off.has(n)), t = aiTotals(on), kind = ai.kind || defaultKind();
+      detail = `<div class="ai-detail"><div class="eyebrow">ESTIMACIÓN · CONFIANZA ${escape(String(r.confidence).toUpperCase())}</div>
       <label>Nombre <input id="aiDish" maxlength="80" value="${escape(ai.dish ?? r.dish)}"></label>
       <label>Tiempo de comida <select id="aiKind">${kinds.map((k) => `<option ${k === kind ? "selected" : ""}>${k}</option>`).join("")}</select></label>
       <ul class="ai-items">${r.items.map((i, n) => `<li><label class="check"><input type="checkbox" data-ai-item="${n}" ${ai.off.has(n) ? "" : "checked"}> <b>${escape(i.name)}</b> · ${fmt(i.grams)} g · ${fmt(i.kcal)} kcal<br><small class="tiny subtle">P ${fmt(i.protein)} · C ${fmt(i.carbs)} · G ${fmt(i.fat)} · F ${fmt(i.fiber)} g</small></label></li>`).join("")}</ul>
       <p class="ai-total"><b>${fmt(t.kcal)} kcal</b> · Proteína ${fmt(t.protein)} g · Carbos ${fmt(t.carbs)} g · Grasas ${fmt(t.fat)} g · Fibra ${fmt(t.fiber)} g</p>
-      ${r.notes ? `<p class="tiny subtle">${escape(r.notes)}</p>` : ""}
-      <label>¿Algo que la foto no muestra? <input id="aiNote" maxlength="300" placeholder="Ej.: frito en aceite, 2 tortillas, sin azúcar" value="${escape(ai.note || "")}"></label>
-      <div class="btn-row"><button class="primary" data-ai-save ${on.length ? "" : "disabled"}>✓ Registrar ${fmt(t.kcal)} kcal</button><button data-ai-retry>Recalcular con el detalle</button><button data-ai-cancel>Cancelar</button></div>
-      <p class="tiny subtle">Valores aproximados. Puedes editarlos después con «Editar».</p></div>`;
+      ${r.notes ? `<p class="tiny subtle">Supuestos: ${escape(r.notes)}</p>` : ""}
+      <button class="primary" data-ai-save ${on.length ? "" : "disabled"}>✓ Registrar ${fmt(t.kcal)} kcal</button></div>`;
+    }
+    const status =
+      ai.status === "loading" ? '<div class="ai-msg bot"><p><b>Analizando…</b> <span class="subtle">suele tardar 5–15 s</span></p></div>'
+      : ai.status === "error" ? `<div class="ai-msg bot err"><p>⚠️ ${escape(ai.error)}</p><button data-ai-retry>Reintentar</button></div>` : "";
+    const full = ai.chat.length >= MAX_TURNS;
+    const composer =
+      ai.status === "compose" ? `<form id="aiChatForm" class="ai-compose"><label>Describe brevemente (opcional)<textarea id="aiMsg" rows="2" maxlength="500" placeholder="Ej.: casado con pollo a la plancha, arroz integral, sin aceite"></textarea></label><div class="btn-row"><button class="primary" type="submit">Analizar</button><button type="button" data-ai-cancel>Cancelar</button></div></form>`
+      : ai.status === "ready" ? `<form id="aiChatForm" class="ai-compose">${full ? '<p class="tiny subtle">Llegaste al máximo de correcciones para esta foto. Registra o empieza con otra foto.</p>' : `<label>¿Algo está mal? Corrígeme<textarea id="aiMsg" rows="2" maxlength="500" placeholder="Ej.: no era arroz blanco sino integral y la porción era la mitad" required>${escape(ai.draft || "")}</textarea></label>`}<div class="btn-row">${full ? "" : '<button type="submit">Enviar corrección</button>'}<button type="button" data-ai-cancel>Cancelar</button></div></form>`
+      : ai.status === "loading" ? '<div class="btn-row"><button type="button" data-ai-cancel>Cancelar</button></div>'
+      : '<div class="btn-row"><button type="button" data-ai-cancel>Cerrar</button></div>';
+    return `<div class="ai-panel" id="aiPanel"><div class="eyebrow">📷 FOTO CON IA</div>${img}<div class="ai-thread">${thread}${status}</div>${detail}${composer}<p class="tiny subtle">Valores aproximados. Después puedes editarlos con «Editar».</p></div>`;
   };
   const aiRun = async () => {
     const mine = ai;
     mine.status = "loading"; rerender();
+    document.getElementById("aiPanel")?.scrollIntoView({ behavior: "smooth", block: "end" });
     try {
-      const result = await window.FitAIFood.analyze(mine.photo, mine.note || "");
+      const messages = mine.chat.map((m) => (m.role === "user" ? { role: "user", text: m.text } : { role: "assistant", text: aiSummary(m.result) }));
+      const result = await window.FitAIFood.analyze(mine.photo, messages);
       if (ai !== mine) return;
-      Object.assign(mine, { status: "ready", result, off: new Set(), dish: undefined });
+      mine.chat.push({ role: "ai", result });
+      Object.assign(mine, { status: "ready", off: new Set(), dish: undefined });
     } catch (err) {
       if (ai !== mine) return;
       Object.assign(mine, { status: "error", error: err.message || String(err) });
     }
     rerender();
-    document.getElementById("aiPanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("aiPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const aiSend = () => {
+    if (!ai || !["compose", "ready"].includes(ai.status) || ai.chat.length >= MAX_TURNS) return;
+    const text = (document.getElementById("aiMsg")?.value || "").trim().slice(0, 500);
+    if (ai.status === "ready" && !text) return;
+    ai.dish = document.getElementById("aiDish")?.value ?? ai.dish;
+    ai.kind = document.getElementById("aiKind")?.value || ai.kind;
+    ai.chat.push({ role: "user", text });
+    ai.draft = "";
+    aiRun();
   };
   const daily = () =>
     prog().diary[selectedDate()] || { meals: [], whoop: "", steps: "", extras: "", closed: false };
@@ -664,20 +700,28 @@ window.createFitNutrition = function ({
       if (!window.FitCloud?.state?.().session) { notify("Para usar la foto con IA, entra con tu cuenta en Perfil › Nube."); return; }
       window.FitAIFood.pick().then(async (file) => {
         if (!file) return;
-        ai = { status: "loading", off: new Set(), kind: defaultKind() };
+        ai = { status: "loading", chat: [], off: new Set(), kind: defaultKind() };
         rerender();
-        try { ai.photo = await window.FitAIFood.shrink(file); } catch (err) { ai.status = "error"; ai.error = err.message; rerender(); return; }
-        aiRun();
+        try { ai.photo = await window.FitAIFood.shrink(file); } catch (err) { ai.status = "error"; ai.error = err.message; ai.photo = null; rerender(); return; }
+        ai.status = "compose";
+        rerender();
+        const box = document.getElementById("aiMsg");
+        document.getElementById("aiPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        box?.focus({ preventScroll: true });
       });
       return;
     }
     if (b.hasAttribute("data-ai-cancel")) { ai = null; rerender(); return; }
-    if (b.hasAttribute("data-ai-retry") && ai) { ai.note = document.getElementById("aiNote")?.value.trim() || ai.note || ""; aiRun(); return; }
-    if (b.hasAttribute("data-ai-save") && ai?.result) {
-      const on = ai.result.items.filter((_, n) => !ai.off.has(n));
+    if (b.hasAttribute("data-ai-retry") && ai) {
+      if (!ai.photo) { ai = null; rerender(); return; }
+      if (ai.chat.at(-1)?.role === "user") aiRun(); else { ai.status = ai.chat.length ? "ready" : "compose"; rerender(); }
+      return;
+    }
+    if (b.hasAttribute("data-ai-save") && ai?.status === "ready" && aiLast()) {
+      const res = aiLast(), on = res.items.filter((_, n) => !ai.off.has(n));
       if (!on.length) return;
       const kind = document.getElementById("aiKind")?.value || defaultKind(),
-        name = (document.getElementById("aiDish")?.value || ai.result.dish || "Comida (foto)").trim().slice(0, 80) || "Comida (foto)",
+        name = (document.getElementById("aiDish")?.value || res.dish || "Comida (foto)").trim().slice(0, 80) || "Comida (foto)",
         r1 = (v) => Math.round(v * 10) / 10,
         t = aiTotals(on),
         mac = (x) => ({ protein: r1(x.protein), carbs: r1(x.carbs), fat: r1(x.fat), fiber: r1(x.fiber) }),
@@ -962,10 +1006,18 @@ window.createFitNutrition = function ({
       if (f && out) out.textContent = Number.isFinite(q) && q > 0 ? fmt((unitKcal(f) * q) / f.base) : "—";
     }
   });
+  root.addEventListener("submit", (e) => {
+    if (e.target.id !== "aiChatForm") return;
+    e.preventDefault();
+    aiSend();
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.target.id === "aiMsg" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend(); }
+  });
   root.addEventListener("change", (e) => {
     if (ai && e.target.dataset.aiItem !== undefined) {
       const n = Number(e.target.dataset.aiItem);
-      ai.dish = document.getElementById("aiDish")?.value; ai.kind = document.getElementById("aiKind")?.value; ai.note = document.getElementById("aiNote")?.value;
+      ai.dish = document.getElementById("aiDish")?.value; ai.kind = document.getElementById("aiKind")?.value; ai.draft = document.getElementById("aiMsg")?.value;
       if (e.target.checked) ai.off.delete(n); else ai.off.add(n);
       rerender();
       return;

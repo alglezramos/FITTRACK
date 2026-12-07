@@ -27,6 +27,7 @@ const TOOL = {
   input_schema: {
     type: "object",
     properties: {
+      reply: { type: "string", description: "Respuesta breve al usuario en español (1–2 frases): qué identificaste o, si te corrigió, qué cambiaste" },
       is_food: { type: "boolean", description: "false si la foto no muestra comida o bebida" },
       dish: { type: "string", description: "Nombre corto del plato en español (máx. 60 caracteres)" },
       items: {
@@ -45,7 +46,7 @@ const TOOL = {
       confidence: { type: "string", enum: ["alta", "media", "baja"] },
       notes: { type: "string", description: "Supuestos clave en una o dos frases (aceite, salsa, tamaño de porción)" },
     },
-    required: ["is_food", "dish", "items", "confidence", "notes"],
+    required: ["reply", "is_food", "dish", "items", "confidence", "notes"],
   },
 };
 const SYSTEM =
@@ -53,7 +54,9 @@ const SYSTEM =
   "(gallo pinto, casado, chifrijo, arroz con pollo, picadillos, plátano maduro, tortillas, natilla, etc.). " +
   "Identifica cada componente visible, estima su peso usando referencias del plato, cubiertos o manos, y calcula kcal, " +
   "proteína, carbohidratos, grasas y fibra con valores de referencia tipo USDA. Incluye el aceite o la grasa de cocción " +
-  "probable y las salsas visibles. Sé realista: no redondees a la baja. Responde solo con la herramienta.";
+  "probable y las salsas visibles. Sé realista: no redondees a la baja. Usa la descripción del usuario para lo que la foto no muestra. " +
+  "Si el usuario corrige algo (alimento, cantidad, preparación), confía en su corrección porque él vio la comida, y devuelve la estimación completa " +
+  "recalculada, no solo lo que cambió. Responde siempre con la herramienta.";
 
 const clamp = (v: unknown, max: number) => {
   const n = Number(v);
@@ -74,7 +77,7 @@ Deno.serve(async (req) => {
   if (allowed.length && !allowed.includes(String(user.email || "").toLowerCase())) return json({ error: "Cuenta sin acceso a la IA" }, 403);
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "Falta configurar ANTHROPIC_API_KEY en Supabase" }, 500);
-  let body: { image?: string; mediaType?: string; note?: string };
+  let body: { image?: string; mediaType?: string; note?: string; messages?: { role?: string; text?: string }[] };
   try {
     body = await req.json();
   } catch {
@@ -83,7 +86,18 @@ Deno.serve(async (req) => {
   const image = String(body.image || "").replace(/^data:[^,]+,/, "");
   const mediaType = TYPES.includes(String(body.mediaType)) ? String(body.mediaType) : "image/jpeg";
   if (!image || image.length > MAX_B64) return json({ error: "Falta la foto o es demasiado grande" }, 400);
-  const note = String(body.note || "").slice(0, 300);
+  // Conversación: el primer mensaje del usuario va con la foto; luego se alternan estimaciones y correcciones.
+  const turns = (Array.isArray(body.messages) && body.messages.length ? body.messages : [{ role: "user", text: body.note || "" }])
+    .slice(-13)
+    .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", text: String(m.text || "").slice(0, 1500).trim() }));
+  while (turns.length && turns[0].role !== "user") turns.shift();
+  if (!turns.length || turns[turns.length - 1].role !== "user") return json({ error: "Falta tu mensaje" }, 400);
+  for (let i = 1; i < turns.length; i++) if (turns[i].role === turns[i - 1].role) return json({ error: "Conversación no válida" }, 400);
+  const messages = turns.map((t, i) =>
+    i === 0
+      ? { role: "user", content: [{ type: "image", source: { type: "base64", media_type: mediaType, data: image } }, { type: "text", text: t.text ? `Descripción del usuario: ${t.text}` : "Estima esta comida." }] }
+      : { role: t.role, content: t.text || (t.role === "user" ? "Revisa tu estimación." : "(estimación anterior)") },
+  );
 
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -98,13 +112,7 @@ Deno.serve(async (req) => {
       system: SYSTEM,
       tools: [TOOL],
       tool_choice: { type: "tool", name: TOOL.name },
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: mediaType, data: image } },
-          { type: "text", text: note ? `Detalle del usuario: ${note}` : "Estima esta comida." },
-        ],
-      }],
+      messages,
     }),
   });
   const out = await r.json().catch(() => null);
@@ -124,6 +132,7 @@ Deno.serve(async (req) => {
     fiber: clamp(i.fiber, 200),
   }));
   return json({
+    reply: String(est.reply || "").slice(0, 500),
     is_food: est.is_food !== false && items.length > 0,
     dish: String(est.dish || "Comida (foto)").slice(0, 60),
     items,
