@@ -7,7 +7,7 @@
   const FN = "https://ckfmysufhrtnzgnsxfdy.supabase.co/functions/v1/whoop";
   const KEY = "sb_publishable_hhXjCPMpNq6AEfCZcT-R4A_kuySNOlI";
   const LOCAL = "evo.whoop"; // estado de esta pantalla (conectado, última importación); no son registros
-  const EVERY = 30 * 60 * 1000;
+  const EVERY = 15 * 60 * 1000;
   const parse = (s) => { try { return JSON.parse(s || "null"); } catch { return null; } };
   const st = () => parse(localStorage.getItem(LOCAL)) || {};
   const put = (o) => { try { localStorage.setItem(LOCAL, JSON.stringify({ ...st(), ...o })); } catch {} };
@@ -50,6 +50,16 @@
     return changed;
   }
 
+  // r130: vuelve a aplicar la última lectura del Whoop (sin red). Si la sincronización con otro dispositivo
+  // trajo valores viejos, se corrigen al momento en vez de esperar la próxima importación.
+  function reapply() {
+    const days = st().lastDays;
+    if (!st().connected || !Array.isArray(days) || !days.length || !g.fitUpdateProgram) return 0;
+    let n = 0;
+    // Días en curso: solo si el valor guardado no viene ya del Whoop (otro dispositivo pudo importar uno más nuevo).
+    try { n = g.fitUpdateProgram((p) => applyDays(p, days.filter((w) => w.final || ((p.diary || {})[w.date] || {}).whoopSrc !== "api"))); } catch {}
+    return n;
+  }
   async function importNow(force = false) {
     if (busy || !hasSession() || !st().connected) return;
     if (!force && Date.now() - (Date.parse(st().lastImport || 0) || 0) < EVERY) return;
@@ -65,7 +75,7 @@
         n = applyDays(p, r.days);
         if (n && !g.FitStore.isLocked()) g.FitStore.set("program", p);
       }
-      put({ lastImport: new Date().toISOString() });
+      put({ lastImport: new Date().toISOString(), lastDays: r.days });
       const today = r.days[r.days.length - 1];
       setMsg(n ? `Actualizados ${n} día${n === 1 ? "" : "s"}` + (today ? ` · último: ${fmt(today.kcal)} kcal${today.final ? "" : " (día en curso)"}` : "") : "Sin cambios: ya estaba al día", "ok");
       if (n) g.EvoInteraction?.toast("⌚ Whoop actualizado" + (today ? ": " + fmt(today.kcal) + " kcal" : ""));
@@ -83,7 +93,7 @@
     const m = msg.text ? `<p class="tiny cloud-status ${msg.kind}" role="status">${esc(msg.text)}</p>` : "";
     if (!hasSession()) { el.innerHTML = `<p class="pf-lead">Primero entra con tu cuenta en <b>6 · Nube</b>; luego conecta el Whoop aquí.</p>${m}`; return; }
     el.innerHTML = s.connected
-      ? `<p class="pf-lead">✓ Whoop conectado. El gasto y los pasos del día se cargan solos al abrir la app (máximo cada 30 min), con strain, recuperación y sueño.</p>
+      ? `<p class="pf-lead">✓ Whoop conectado. El gasto y los pasos del día se cargan solos al abrir la app (máximo cada 15 min), con strain, recuperación y sueño.</p>
          <p class="tiny">Última importación: ${when(s.lastImport)}</p>${m}
          <div class="cloud-actions"><button type="button" data-whoop="import">Importar ahora</button><button type="button" data-whoop="off">Desconectar</button></div>`
       : `<p class="pf-lead">Conecta tu Whoop para que las calorías gastadas, los pasos, el strain, la recuperación y el sueño se carguen solos cada día.</p>${m}
@@ -125,13 +135,14 @@
   const start = () => {
     handleReturn();
     render();
+    reapply();
     if (hasSession()) refreshStatus().then(() => importNow(false));
   };
   // Al entrar o salir de la nube cambia lo que se puede hacer aquí.
   document.addEventListener("submit", (e) => { if (e.target.id === "cloudLogin") setTimeout(() => { render(); refreshStatus(); }, 2500); });
   document.addEventListener("click", (e) => { if (e.target.closest?.('[data-cloud="out"]')) setTimeout(render, 50); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) importNow(false); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { reapply(); importNow(false); } });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else setTimeout(start, 0);
-  g.EvoWhoop = { importNow, _applyDays: applyDays };
+  g.EvoWhoop = { importNow, reapply, _applyDays: applyDays };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -55,3 +55,13 @@ test("r128: carga los pasos del Whoop y no pisa pasos manuales de un día cerrad
   apply(p, [day("2026-12-05", 2500, { steps: 12000 })]);
   assert.equal(p.diary["2026-12-05"].steps, 12000);
 });
+
+test("r130: reaplicar la última lectura corrige valores viejos traídos por otro dispositivo", () => {
+  const p = {};
+  apply(p, [day("2026-12-05", 3231, { steps: 10176 })]);
+  // otro dispositivo sube su versión vieja del día (sin marca de origen)
+  p.diary["2026-12-05"] = { meals: [], whoop: 880, steps: 2999, extras: "", closed: false };
+  assert.equal(apply(p, [day("2026-12-05", 3231, { steps: 10176 })]), 1);
+  assert.equal(p.diary["2026-12-05"].whoop, 3231);
+  assert.equal(p.diary["2026-12-05"].steps, 10176);
+});

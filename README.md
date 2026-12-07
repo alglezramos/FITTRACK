@@ -1,3 +1,7 @@
+# EVÓ r130 · El Whoop manda sobre datos viejos
+
+- La app guarda la última lectura del Whoop y la vuelve a aplicar al abrir, al volver a la app y después de sincronizar con la nube: si otro dispositivo con una versión anterior sube kcal o pasos viejos, se corrigen al momento (los días en curso no se bajan si ya traen un valor del Whoop). La importación desde Whoop pasa de cada 30 a cada 15 min.
+
 # EVÓ r129 · Retos aparte en Entreno
 
 - Orden fijo de cada rutina: calentamiento y fuerza → cardio final → retos. Los 4 retos van en su propia sección «Retos» (con su avance), también en el modo entrenando.
