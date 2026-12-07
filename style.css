@@ -3573,3 +3573,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .goal-del { justify-self: start; font-size: 12px; opacity: .7; }
 .goal-add summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
 .goal-area .goal-del { background: none !important; border: 0 !important; padding: 2px 0 !important; min-height: 0 !important; text-decoration: underline; color: var(--muted, #8a93a6) !important; font-weight: 500; }
+
+/* r124 · Chat de comida con IA */
+#aiPanel .ai-photo { max-height: 180px; }
+#aiPanel .ai-thread { display: grid; gap: 8px; }
+#aiPanel .ai-msg { max-width: 88%; padding: 10px 12px; border-radius: 14px; display: grid; gap: 4px; }
+#aiPanel .ai-msg p { margin: 0; }
+#aiPanel .ai-msg.me { justify-self: end; background: var(--accent); color: #0b0d12; border-bottom-right-radius: 4px; }
+#aiPanel .ai-msg.me .subtle { color: #0b0d12; opacity: .75; }
+#aiPanel .ai-msg.bot { justify-self: start; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-bottom-left-radius: 4px; }
+#aiPanel .ai-msg.bot.latest { border-color: var(--accent); }
+#aiPanel .ai-msg.err { border-color: var(--bad); }
+#aiPanel .ai-detail { display: grid; gap: 10px; padding-top: 4px; }
+#aiPanel .ai-compose textarea { width: 100%; resize: vertical; min-height: 56px; }

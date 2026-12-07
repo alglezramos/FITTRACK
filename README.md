@@ -1,3 +1,10 @@
+# EVÓ r124 · Chat de comida con IA
+
+Basada en r123.
+
+- **📷 Foto IA ahora es un chat** (Comida › Registro del día): eliges la foto, escribes una descripción breve (opcional) y tocas «Analizar». La IA responde con su estimación (gramos, kcal, proteína, carbohidratos, grasas y fibra por componente). Si algo está mal, se lo corriges en el mismo chat («era arroz integral», «la porción era la mitad») y recalcula la estimación completa. Hasta 6 correcciones por foto; luego «✓ Registrar».
+- La función `analizar-comida` acepta la conversación (`messages`) y devuelve además `reply`, la respuesta breve de la IA. Sigue aceptando el formato anterior (`note`).
+
 # EVÓ r123 · Metas del año
 
 Basada en r122.
