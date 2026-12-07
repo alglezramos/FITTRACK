@@ -1,3 +1,15 @@
+# EVÓ r126 · Modo entrenando y Whoop automático
+
+Basada en r125.
+
+- **▶ Modo entrenando** (Entreno): pantalla completa con un ejercicio a la vez, botones grandes para peso y repeticiones (ya puestos con lo de hoy, la sugerencia de carga o la sesión anterior), «✓ Serie hecha» guarda la serie y arranca solo el descanso (90 s por defecto, ajustable). Al completar un ejercicio pasa al siguiente pendiente. Mantiene la pantalla encendida. Guarda con la misma lógica que las tarjetas (`window.EvoTrain` en app.js, interfaz en `workout-mode.js`).
+- **⌚ Whoop automático** (Perfil › 7 · Whoop): con la sesión de la nube, «Conectar Whoop» autoriza tu cuenta (OAuth). Al abrir la app (máximo cada 30 min) se traen los últimos 7 días: las kcal del ciclo van a «Whoop kcal» del día, y strain, recuperación, VFC, pulso en reposo y sueño a `diary[fecha].whoopInfo` («Tu día» los muestra). No pisa un valor escrito a mano en un día cerrado. Función `supabase/functions/whoop` (verify_jwt desactivado por la redirección de Whoop; valida la sesión por dentro) y tabla `whoop_link` (RLS sin políticas: solo el servidor ve los tokens). Secrets: `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`. Redirect URI a registrar en developer.whoop.com: `https://ckfmysufhrtnzgnsxfdy.supabase.co/functions/v1/whoop`.
+- **Mantenimiento**: pruebas de la sincronización con la nube, del modo entrenando y del Whoop (`npm test`); se quita la interfaz de conflictos que ya no se usa (r125); el código de `analizar-comida` en el repo queda igual al publicado.
+
+# EVÓ r125 · Sincronización automática
+
+- Si dos dispositivos cambian el mismo dato, se queda el cambio más reciente sin preguntar; lo que no choca se combina. La app revisa la nube cada minuto y al volver a ella.
+
 # EVÓ r124 · Chat de comida con IA
 
 Basada en r123.

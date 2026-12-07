@@ -1,0 +1,47 @@
+"use strict";
+// Whoop automático: cómo se vuelcan los días en el diario.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { load } = require("./harness");
+
+const { EvoWhoop } = load(["whoop.js"]);
+const apply = EvoWhoop._applyDays;
+const J = (v) => JSON.parse(JSON.stringify(v));
+const day = (date, kcal, extra = {}) => ({ date, kcal, strain: 12.3, final: true, recovery: 64, sleepH: 7.2, ...extra });
+
+test("crea el día y carga las kcal con su detalle", () => {
+  const p = {};
+  assert.equal(apply(p, [day("2026-12-05", 2850)]), 1);
+  const d = J(p.diary["2026-12-05"]);
+  assert.equal(d.whoop, 2850);
+  assert.equal(d.whoopSrc, "api");
+  assert.deepEqual(d.whoopInfo, { strain: 12.3, final: true, recovery: 64, sleepH: 7.2 });
+  assert.deepEqual(d.meals, []);
+});
+
+test("actualiza un día en curso y no cuenta cambios si nada cambió", () => {
+  const p = {};
+  apply(p, [day("2026-12-06", 1200, { final: false })]);
+  assert.equal(apply(p, [day("2026-12-06", 1900, { final: false })]), 1);
+  assert.equal(p.diary["2026-12-06"].whoop, 1900);
+  assert.equal(apply(p, [day("2026-12-06", 1900, { final: false })]), 0);
+});
+
+test("no pisa un valor manual en un día cerrado", () => {
+  const p = { diary: { "2026-12-04": { meals: [{ id: "m" }], whoop: 3000, steps: "", extras: "", closed: true } } };
+  apply(p, [day("2026-12-04", 2500)]);
+  assert.equal(p.diary["2026-12-04"].whoop, 3000);
+  assert.equal(p.diary["2026-12-04"].whoopInfo.strain, 12.3); // el detalle sí se agrega
+});
+
+test("sí actualiza un día cerrado si el valor venía del Whoop automático", () => {
+  const p = { diary: { "2026-12-04": { meals: [], whoop: 2400, whoopSrc: "api", closed: true } } };
+  apply(p, [day("2026-12-04", 2500)]);
+  assert.equal(p.diary["2026-12-04"].whoop, 2500);
+});
+
+test("ignora días sin gasto o con fecha inválida", () => {
+  const p = {};
+  assert.equal(apply(p, [day("2026-12-03", 0), day("ayer", 2000)]), 0);
+  assert.deepEqual(J(p.diary), {});
+});
