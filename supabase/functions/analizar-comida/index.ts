@@ -1,5 +1,6 @@
 // EVÓ · Analiza la foto de una comida con Claude (visión) y devuelve kcal y macros aproximados.
-// Requiere sesión (verify_jwt) y el secret ANTHROPIC_API_KEY en Supabase › Edge Functions › Secrets.
+// Requiere sesión (verify_jwt) y la API key de Anthropic en Supabase › Edge Functions › Secrets
+// (acepta ANTHROPIC_API_KEY, EVO_API_KEY o "EVO API KEY").
 // Opcionales: EVO_MODEL (por defecto claude-opus-5-5), ANTHROPIC_VERSION y ALLOWED_EMAILS (correos separados por comas).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -14,6 +15,21 @@ const json = (body: unknown, status = 200) =>
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_B64 = 7_000_000; // ~5 MB de imagen
 
+// Busca la key con varios nombres posibles; si no, cualquier secret cuyo nombre normalizado sea ANTHROPIC_API_KEY/EVO_API_KEY.
+function anthropicKey(): string {
+  for (const n of ["ANTHROPIC_API_KEY", "EVO_API_KEY", "EVO API KEY"]) {
+    const v = (Deno.env.get(n) || "").trim();
+    if (v) return v;
+  }
+  try {
+    for (const [k, v] of Object.entries(Deno.env.toObject())) {
+      const norm = k.trim().toUpperCase().replace(/[\s-]+/g, "_");
+      if ((norm === "ANTHROPIC_API_KEY" || norm === "EVO_API_KEY") && v.trim()) return v.trim();
+    }
+  } catch { /* sin permiso para listar env */ }
+  return "";
+}
+
 const nutr = {
   kcal: { type: "number", description: "Kilocalorías estimadas" },
   protein: { type: "number", description: "Proteína en gramos" },
@@ -23,7 +39,7 @@ const nutr = {
 };
 const TOOL = {
   name: "registrar_estimacion",
-  description: "Devuelve la estimación nutricional de la comida de la foto.",
+  description: "Devuelve la estimación nutricional de la comida de la foto. Úsala SIEMPRE para responder.",
   input_schema: {
     type: "object",
     properties: {
@@ -56,12 +72,20 @@ const SYSTEM =
   "proteína, carbohidratos, grasas y fibra con valores de referencia tipo USDA. Incluye el aceite o la grasa de cocción " +
   "probable y las salsas visibles. Sé realista: no redondees a la baja. Usa la descripción del usuario para lo que la foto no muestra. " +
   "Si el usuario corrige algo (alimento, cantidad, preparación), confía en su corrección porque él vio la comida, y devuelve la estimación completa " +
-  "recalculada, no solo lo que cambió. Responde siempre con la herramienta.";
+  "recalculada, no solo lo que cambió. Responde SIEMPRE llamando a la herramienta registrar_estimacion, sin texto aparte.";
 
 const clamp = (v: unknown, max: number) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(Math.max(Math.round(n * 10) / 10, 0), max) : 0;
 };
+
+// Respaldo: si el modelo respondió en texto, intenta sacar el JSON.
+function fromText(content: { type: string; text?: string }[]): Record<string, unknown> | null {
+  const txt = content.filter((c) => c.type === "text").map((c) => c.text || "").join("\n");
+  const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(txt.slice(a, b + 1)); } catch { return null; }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -75,8 +99,8 @@ Deno.serve(async (req) => {
   if (!user?.id) return json({ error: "Inicia sesión en Perfil › Nube para usar la foto con IA" }, 401);
   const allowed = (Deno.env.get("ALLOWED_EMAILS") || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
   if (allowed.length && !allowed.includes(String(user.email || "").toLowerCase())) return json({ error: "Cuenta sin acceso a la IA" }, 403);
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return json({ error: "Falta configurar ANTHROPIC_API_KEY en Supabase" }, 500);
+  const key = anthropicKey();
+  if (!key) return json({ error: "Falta configurar ANTHROPIC_API_KEY en Supabase › Edge Functions › Secrets" }, 500);
   let body: { image?: string; mediaType?: string; note?: string; messages?: { role?: string; text?: string }[] };
   try {
     body = await req.json();
@@ -108,10 +132,10 @@ Deno.serve(async (req) => {
     },
     body: JSON.stringify({
       model: Deno.env.get("EVO_MODEL") || "claude-opus-5-5",
-      max_tokens: 1500,
+      max_tokens: 4000,
       system: SYSTEM,
       tools: [TOOL],
-      tool_choice: { type: "tool", name: TOOL.name },
+      tool_choice: { type: "auto" },
       messages,
     }),
   });
@@ -120,8 +144,12 @@ Deno.serve(async (req) => {
     console.error("anthropic", r.status, JSON.stringify(out)?.slice(0, 500));
     return json({ error: `El servicio de IA respondió ${r.status}: ${out?.error?.message || "error"}` }, 502);
   }
-  const est = out?.content?.find((c: { type: string }) => c.type === "tool_use")?.input;
-  if (!est) return json({ error: "La IA no devolvió una estimación" }, 502);
+  const content = Array.isArray(out?.content) ? out.content : [];
+  const est = content.find((c: { type: string }) => c.type === "tool_use")?.input || fromText(content);
+  if (!est) {
+    console.error("sin estimacion", JSON.stringify(out)?.slice(0, 500));
+    return json({ error: "La IA no devolvió una estimación. Reintenta." }, 502);
+  }
   const items = (Array.isArray(est.items) ? est.items : []).slice(0, 20).map((i: Record<string, unknown>) => ({
     name: String(i.name || "Alimento").slice(0, 80),
     grams: clamp(i.grams, 5000),
@@ -136,7 +164,7 @@ Deno.serve(async (req) => {
     is_food: est.is_food !== false && items.length > 0,
     dish: String(est.dish || "Comida (foto)").slice(0, 60),
     items,
-    confidence: ["alta", "media", "baja"].includes(est.confidence) ? est.confidence : "media",
+    confidence: ["alta", "media", "baja"].includes(String(est.confidence)) ? est.confidence : "media",
     notes: String(est.notes || "").slice(0, 400),
     model: out.model,
   });

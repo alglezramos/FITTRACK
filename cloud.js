@@ -24,7 +24,7 @@
   const local = () => ({ program: g.FitStore.get("program"), strength: g.FitStore.get("strength") });
   const same = (a, b) => stable(pick(a)) === stable(pick(b));
   const device = () => (/iPhone|Android|Mobile/i.test(navigator.userAgent || "") ? "celular" : "computadora");
-  let status = { text: "", kind: "" }, busy = null, timer = null, applying = false, conflict = null;
+  let status = { text: "", kind: "" }, busy = null, timer = null, applying = false;
 
   // ---------- Autenticación (REST de Supabase, sin librerías) ----------
   const authFetch = async (path, body) => {
@@ -173,7 +173,6 @@
     const localChanged = st.cloudRev == null ? !isEmpty(mine) : st.dirty || !same(mine, base);
     if (!localChanged) return applyRemote(remote);
     // Los dos lados cambiaron: se combina y, donde chocan, gana el cambio más reciente.
-    conflict = null;
     const remoteAt = Date.parse(remote.updated_at) || 0;
     const oursWins = (st.localAt || 0) > remoteAt;
     const merged = merge(st.cloudRev == null ? undefined : base, mine, pick(remote), oursWins);
@@ -240,9 +239,7 @@
     }
     el.innerHTML = `<p class="pf-lead">Conectado como <b>${esc(s.user?.email)}</b>.</p>
       <p class="tiny">Última sincronización: ${when(st.lastSync)}${st.dirty ? " · hay cambios pendientes de subir" : ""}</p>${msg}
-      ${conflict ? `<div class="cloud-actions"><button type="button" class="primary" data-cloud="keep-cloud">Usar la nube (${esc(conflict.device || "otro dispositivo")}, ${when(conflict.updated_at)})</button>
-        <button type="button" data-cloud="keep-local">Usar este dispositivo</button></div>
-        <p class="tiny">Lo que no elijas no se pierde: queda en la copia diaria de la nube o puedes descargar una copia antes.</p>` : ""}
+      <p class="tiny">Se sincroniza sola. Si dos dispositivos cambian el mismo dato, se queda el cambio más reciente (la versión anterior queda en la copia diaria de la nube).</p>
       <div class="cloud-actions"><button type="button" data-cloud="now">Sincronizar ahora</button>
       <button type="button" data-cloud="out">Cerrar sesión</button></div>`;
   }
@@ -272,26 +269,12 @@
     if (a === "now") return sync();
     if (a === "out") {
       if (st.dirty && !confirm("Hay cambios sin subir. Si cierras sesión, solo quedarán en este dispositivo. ¿Cerrar sesión?")) return;
-      st = {}; save(); conflict = null; status = { text: "", kind: "" }; render();
+      st = {}; save(); status = { text: "", kind: "" }; render();
       return;
-    }
-    if (a === "keep-cloud" && conflict) {
-      if (!confirm("Se reemplazarán los registros de este dispositivo por los de la nube. ¿Seguir?")) return;
-      try { g.FitStore.snapshotBeforeImport(); } catch {}
-      const r = conflict; conflict = null; applyRemote(r);
-    }
-    if (a === "keep-local" && conflict) {
-      if (!confirm("Se reemplazará lo que hay en la nube por los registros de este dispositivo (la versión anterior queda en la copia diaria de la nube). ¿Seguir?")) return;
-      const r = conflict; conflict = null;
-      try {
-        const mine = local();
-        const row = await push(mine, r.cloud_rev);
-        if (row) markSynced(row, mine); else sync();
-      } catch (err) { setStatus("No se pudo subir: " + err.message, "fail"); }
     }
   });
   const start = () => { render(); if (load().session) schedule(800); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
-  g.FitCloud = { sync, token, state: () => ({ ...load(), session: !!load().session }) };
+  g.FitCloud = { sync, token, state: () => ({ ...load(), session: !!load().session }), _merge: merge };
 })(window);

@@ -1,3 +1,10 @@
+// r126: datos extra del Whoop automático (strain, recuperación, sueño) para «Tu día».
+const whoopExtra = (w) => {
+  if (!w) return "";
+  const f = (n) => String(n).replace(".", ",");
+  const parts = [w.final === false ? "en curso" : "", w.strain != null ? "strain " + f(w.strain) : "", w.recovery != null ? "recuperación " + w.recovery + " %" : "", w.sleepH != null ? "sueño " + f(w.sleepH) + " h" : ""].filter(Boolean);
+  return parts.length ? " · " + parts.join(" · ") : "";
+};
 (() => {
   "use strict";
   const root = document.getElementById("programView"),
@@ -189,6 +196,16 @@
       if (!e.conflict && !e.locked) alert("No se pudieron guardar los datos. Exporta una copia antes de cerrar.");
       return false;
     }
+  };
+  // r126: cambios que llegan de fuera (Whoop automático) se aplican sobre la copia en memoria de la app,
+  // así ningún guardado posterior los pisa. fn devuelve cuántos cambios hizo; si hubo, se guarda y se repinta.
+  window.fitUpdateProgram = (fn) => {
+    const n = fn(program);
+    if (n && persist()) {
+      const a = document.activeElement;
+      if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && root.contains(a))) show();
+    }
+    return n;
   };
   const nutrition = window.createFitNutrition({
     getProgram: () => program,
@@ -436,7 +453,7 @@
     if (plan.day >= 1 && plan.day <= 3)
       items.push({ ok: routineN > 0 && todayEx >= routineN, icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} actividades`, act: 'data-home-go="training"', btn: "Entrenar" });
     items.push({ ok: sessions.length > 0, icon: "🏃", name: plan.judo ? "Judo" : plan.day ? "Cardio" : "Actividad", info: sessions.length ? sessions.map((s) => escape(s.mode)).join(" · ") : plan.day ? "Judo, natación o la que hagas" : "Fondo, hiking o recuperación", act: 'data-home-go="training" data-jump-after="cardioEntry"', btn: "Registrar" });
-    items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" : "Calorías gastadas", act: 'data-jump="sec-quick" data-focus="whoop"', btn: "Anotar" });
+    items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" + whoopExtra(d.whoopInfo) : "Calorías gastadas", act: 'data-jump="sec-quick" data-focus="whoop"', btn: "Anotar" });
     items.push({ ok: C.has(d.steps), icon: "👣", name: "Pasos", info: C.has(d.steps) ? fmt(d.steps) : "Pasos del día", act: 'data-jump="sec-quick" data-focus="steps"', btn: "Anotar" });
     items.push({ ok: !!d.closed, icon: "✅", name: "Cerrar día", info: d.closed ? "Día completo" : "Cuando tengas la comida y el Whoop final", act: 'data-jump="sec-quick" data-focus="closed"', btn: "Cerrar" });
     const doneN = items.filter((x) => x.ok).length;

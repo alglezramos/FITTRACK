@@ -1,0 +1,8 @@
+{
+  "name": "evo",
+  "private": true,
+  "description": "EVÓ · Entrenamiento, nutrición y progreso (app web sin servidor propio)",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

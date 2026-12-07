@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r125-sync-auto";
+const CACHE = "fittrack-r126-entrenando-whoop";
 const FILES = [
   "./",
   "./index.html",
@@ -27,6 +27,7 @@ const FILES = [
   "./progress-model.js",
   "./progress-ui.js",
   "./interaction.js",
+  "./workout-mode.js",
   "./progression.js",
   "./cycles.js",
   "./strength-keys.js",
@@ -34,6 +35,7 @@ const FILES = [
   "./panel.js",
   "./settings.js",
   "./cloud.js",
+  "./whoop.js",
   "./ai-food.js",
   "./assets/peso_muerto_kettlebell.jpg",
   "./assets/remo_kettlebell.jpg",
