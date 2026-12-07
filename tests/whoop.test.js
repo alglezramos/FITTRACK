@@ -45,3 +45,13 @@ test("ignora días sin gasto o con fecha inválida", () => {
   assert.equal(apply(p, [day("2026-12-03", 0), day("ayer", 2000)]), 0);
   assert.deepEqual(J(p.diary), {});
 });
+
+test("r128: carga los pasos del Whoop y no pisa pasos manuales de un día cerrado", () => {
+  const p = { diary: { "2026-12-04": { meals: [], whoop: "", steps: 9000, extras: "", closed: true } } };
+  apply(p, [day("2026-12-05", 2500, { steps: 11234 }), day("2026-12-04", 2400, { steps: 7000 })]);
+  assert.equal(p.diary["2026-12-05"].steps, 11234);
+  assert.equal(p.diary["2026-12-05"].stepsSrc, "api");
+  assert.equal(p.diary["2026-12-04"].steps, 9000);
+  apply(p, [day("2026-12-05", 2500, { steps: 12000 })]);
+  assert.equal(p.diary["2026-12-05"].steps, 12000);
+});

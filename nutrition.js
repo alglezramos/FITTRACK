@@ -1016,10 +1016,11 @@ window.createFitNutrition = function ({
     if (!e.target.checkValidity()) return;
     const fd = new FormData(e.target),
       d = daily();
-    const prevWhoop = d.whoop;
+    const prevWhoop = d.whoop, prevSteps = d.steps;
     for (const k of ["whoop", "steps"]) d[k] = fd.get(k) === "" ? "" : Number(fd.get(k));
     // r126: si cambias a mano las kcal que trajo el Whoop automático, cuenta como valor manual.
     if (d.whoop !== prevWhoop) delete d.whoopSrc;
+    if (d.steps !== prevSteps) delete d.stepsSrc;
     d.closed = fd.has("closed");
     if (d.closed && !has(d.whoop)) {
       notify("Introduce las calorías finales de Whoop para cerrar el día.");
