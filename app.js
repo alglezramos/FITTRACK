@@ -534,6 +534,7 @@ function renderNow() {
   const dayPct = setsTotal ? (setsDone / setsTotal) * 100 : pct(done, ex.length);
   // r120: las series de fuerza son la cifra principal; actividades y semana van en una línea secundaria.
   $("summary").innerHTML =
+    (ex.length ? '<button type="button" class="primary train-start" data-train-start>▶ Modo entrenando</button>' : "") +
     '<nav class="sheet-jumps" aria-label="Ir a"><button type="button" data-jump-to="exerciseList">Fuerza</button><button type="button" data-jump-to="cardioEntry">Cardio</button><button type="button" data-jump-to="sec-retos">Retos</button></nav>' +
     (ex.length
       ? '<div class="str-strip"><div class="str-main"><span class="str-label">' +
@@ -890,6 +891,60 @@ document.addEventListener("change", (e) => {
     render();
   }
 });
+// r126: interfaz para el modo entrenando (workout-mode.js). Usa la misma lógica de guardado que las tarjetas.
+window.EvoTrain = {
+  list: () => routineEx(state.day),
+  dayName: () => DAY_NAMES[state.day - 1] || "",
+  date: () => recordDate(),
+  unit: () => state.inputUnit || "lb",
+  isLoad,
+  target: (id) => target(exById(id)),
+  show: (lb) => toShow(Number(lb)),
+  fmt: fmtW,
+  sets: (id) => setsOf(id, state.week),
+  done: (id) => !!state.completed[weightKey(id)],
+  value: (id) => state.weights[weightKey(id)],
+  prev: (id) => prevSession(id),
+  suggest: (id) => (window.FitProgression ? FitProgression.suggest(recentSessions(id), target(exById(id)), state.inputUnit) : null),
+  markSet(id, i, wShown, r) {
+    const sets = ensureSets(id);
+    while (sets.length <= i) sets.push({ w: null, r: null, done: false });
+    const s = sets[i];
+    s.w = toLb(Number(wShown));
+    s.r = Number(r) > 0 ? Number(r) : target(exById(id)).reps;
+    s.done = true;
+    s.d = recordDate();
+    syncExercise(id);
+    const ok = save();
+    render();
+    return ok;
+  },
+  unmarkSet(id, i) {
+    const sets = ensureSets(id);
+    if (!sets[i]) return false;
+    sets[i].done = false;
+    syncExercise(id);
+    const ok = save();
+    render();
+    return ok;
+  },
+  markSimple(id, value, done = true) {
+    const key = weightKey(id);
+    if (done) {
+      state.weights[key] = Number(value);
+      state.completed[key] = true;
+      state.completedDates ??= {};
+      state.completedDates[key] = recordDate();
+    } else {
+      state.completed[key] = false;
+      delete (state.completedDates || {})[key];
+    }
+    const ok = save();
+    syncReto(id);
+    render();
+    return ok;
+  },
+};
 $("backupBtn").onclick = () => {
   $("settings").hidden = !$("settings").hidden;
   if (!$("settings").hidden) $("settings").scrollIntoView({ behavior: "smooth" });

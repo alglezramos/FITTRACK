@@ -27,6 +27,7 @@ const FILES = [
   "./progress-model.js",
   "./progress-ui.js",
   "./interaction.js",
+  "./workout-mode.js",
   "./progression.js",
   "./cycles.js",
   "./strength-keys.js",

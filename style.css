@@ -3586,3 +3586,60 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 #aiPanel .ai-msg.err { border-color: var(--bad); }
 #aiPanel .ai-detail { display: grid; gap: 10px; padding-top: 4px; }
 #aiPanel .ai-compose textarea { width: 100%; resize: vertical; min-height: 56px; }
+
+/* r126 · Modo entrenando */
+.train-start { width: 100%; min-height: 56px; font-size: 18px; font-weight: 800; letter-spacing: .02em; margin: 0 0 12px; border-radius: var(--r-card); }
+body.train-open { overflow: hidden; }
+.train { position: fixed; inset: 0; z-index: 2000; background: var(--bg); color: var(--text); display: flex; flex-direction: column; overflow-y: auto;
+  padding: calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); gap: 12px; }
+.train button { font: inherit; }
+.train .tr-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; }
+.train .tr-head small { display: block; color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+.train .tr-head b { font-size: 16px; }
+.train .tr-x { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: 26px; line-height: 1; }
+.train .tr-dots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.train .tr-dot { width: 22px; height: 8px; border-radius: 99px; border: 0; padding: 0; background: var(--line-strong); }
+.train .tr-dot.is-done { background: var(--good); }
+.train .tr-dot.is-cur { background: var(--accent); width: 34px; }
+.train .tr-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.train .tr-img { width: 100%; max-height: 22vh; object-fit: cover; border-radius: 14px; }
+.train .tr-kind { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.train .tr-name { margin: -6px 0 0; font-family: "Barlow Condensed", Inter, sans-serif; font-size: clamp(28px, 8vw, 40px); line-height: 1.05; text-transform: uppercase; }
+.train .tr-label { margin: 0; color: var(--muted); font-weight: 600; }
+.train .tr-sug { font-weight: 800; color: var(--accent); }
+.train .train .tr-sug.is-down { color: var(--bad); } .train .tr-sug.is-same { color: var(--text); }
+.train .tr-sets { display: flex; gap: 6px; flex-wrap: wrap; }
+.train .tr-set { padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.train .tr-set.is-cur { border-color: var(--accent); color: var(--accent); font-weight: 800; }
+.train .tr-set.is-done { background: var(--good-soft); border-color: var(--good); color: var(--good-strong); }
+.train .tr-step { display: grid; grid-template-columns: 72px 1fr 72px; gap: 10px; align-items: stretch; }
+.train .tr-step > button { min-height: 72px; border-radius: 16px; border: 1px solid var(--line-strong); background: #1f2430; color: var(--text); font-size: 34px; font-weight: 700; }
+.train .tr-step > button:active { background: var(--accent); color: var(--accent-ink); }
+.train .tr-step label { display: flex; align-items: baseline; justify-content: center; gap: 6px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 16px; padding: 0 10px; }
+.train .tr-step input { width: 100%; min-width: 0; background: transparent; border: 0; color: var(--text); text-align: center; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; padding: 8px 0; }
+.train .tr-step input:focus { outline: none; }
+.train .tr-step small { color: var(--muted); font-size: 16px; }
+.train .tr-big { min-height: 72px; border-radius: 18px; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 22px; font-weight: 900; letter-spacing: .02em; }
+.train .tr-big:active { transform: scale(.98); }
+.train .tr-hint { margin: 0; color: var(--faint); font-size: 14px; text-align: center; }
+.train .tr-undo { align-self: center; min-height: 44px; }
+.train .tr-done-msg { margin: 6px 0; color: var(--good-strong); font-size: 22px; font-weight: 800; text-align: center; }
+.train .tr-rest { display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: center; }
+.train .tr-clock { font-size: clamp(72px, 24vw, 120px); font-weight: 900; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.train .tr-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.train .tr-row button { min-height: 56px; border-radius: 14px; border: 1px solid var(--line-strong); background: #1f2430; color: var(--text); font-size: 18px; font-weight: 700; }
+.train .tr-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+.train .tr-nav button { min-height: 52px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-weight: 700; }
+.train .tr-nav button:disabled { opacity: .35; }
+.train .tr-finish { background: var(--good-soft); border: 1px solid var(--good); border-radius: 18px; padding: 16px; text-align: center; font-size: 22px; font-weight: 800; display: grid; gap: 10px; }
+.train .tr-finish small { font-size: 14px; font-weight: 500; color: var(--muted); }
+@media (min-width: 700px) { .train { padding-left: max(16px, calc(50vw - 300px)); padding-right: max(16px, calc(50vw - 300px)); } }
+.train .tr-dot { min-height: 0; min-width: 0; }
+.train .tr-x { min-height: 48px; padding: 0; display: grid; place-items: center; }
+.train .tr-big, .train .tr-step > button, .train .tr-row button, .train .tr-nav button { font-weight: 800; }
+.train .tr-big { font-weight: 900; }
+.train .tr-img { max-height: 15vh; }
+.train .tr-rest ~ * , .train .tr-card:has(.tr-rest) .tr-img { display: none; }
+.train .tr-step input::-webkit-outer-spin-button, .train .tr-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.train .tr-step input { -moz-appearance: textfield; appearance: textfield; }
+@media (max-height: 700px) { .train .tr-img { display: none; } }
