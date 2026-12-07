@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r129-retos-aparte";
+const CACHE = "fittrack-r130-whoop-manda";
 const FILES = [
   "./",
   "./index.html",

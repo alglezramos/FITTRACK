@@ -441,7 +441,7 @@ const whoopExtra = (w) => {
     const r = C.validDate(program.start) ? route(dt) : { n: 0, def: 0, gap: 0 };
     const sessions = program.sessions.filter((s) => s.date === dt);
     if (!C.validDate(dt))
-      return `<article id="sec-day"><h2>Selecciona el inicio</h2><p>Configura el inicio y tu peso inicial, o restaura tu copia si ya usabas la app.</p><p><button type="button" class="primary" data-open-settings>Configurar programa</button> <button type="button" data-open-backup>Restaurar copia</button></p></article>`;
+      return `<article id="sec-day"><h2>Selecciona el inicio</h2><p>Configura el inicio y tu peso inicial, o entra con tu cuenta en Perfil › Nube si ya usabas la app.</p><p><button type="button" class="primary" data-open-settings>Configurar programa</button> <button type="button" data-open-backup>Restaurar copia</button></p></article>`;
     // Calorías
     const over = kcal > kcalTarget(),
       ok = !over && b !== null && b >= C.NEEDED,
@@ -483,8 +483,8 @@ const whoopExtra = (w) => {
     if (plan.day >= 1 && plan.day <= 3)
       items.push({ ok: routineN > 0 && todayEx >= routineN, icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} actividades`, act: 'data-home-go="training"', btn: "Entrenar" });
     items.push({ ok: sessions.length > 0, icon: "🏃", name: plan.judo ? "Judo" : plan.day ? "Cardio" : "Actividad", info: sessions.length ? sessions.map((s) => escape(s.mode)).join(" · ") : plan.day ? "Judo, natación o la que hagas" : "Fondo, hiking o recuperación", act: 'data-home-go="training" data-jump-after="cardioEntry"', btn: "Registrar" });
-    items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" + whoopExtra(d.whoopInfo) : "Calorías gastadas", act: 'data-jump="sec-quick" data-focus="whoop"', btn: "Anotar" });
-    items.push({ ok: C.has(d.steps), icon: "👣", name: "Pasos", info: C.has(d.steps) ? fmt(d.steps) : "Pasos del día", act: 'data-jump="sec-quick" data-focus="steps"', btn: "Anotar" });
+    items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" + whoopExtra(d.whoopInfo) : "Se cargan solas del Whoop", act: 'data-jump="sec-quick" ', btn: "Ver" });
+    items.push({ ok: C.has(d.steps), icon: "👣", name: "Pasos", info: C.has(d.steps) ? fmt(d.steps) : "Se cargan solos del Whoop", act: 'data-jump="sec-quick" ', btn: "Ver" });
     items.push({ ok: !!d.closed, icon: "✅", name: "Cerrar día", info: d.closed ? "Día completo" : "Cuando tengas la comida y el Whoop final", act: 'data-jump="sec-quick" data-focus="closed"', btn: "Cerrar" });
     const doneN = items.filter((x) => x.ok).length;
     const todoCard = `<article class="dash-card todo-card"><div class="dash-head"><span>📋 Tu día</span><strong class="${doneN === items.length ? "good" : ""}">${doneN} de ${items.length} listos</strong></div>${bar(doneN, items.length)}<ul class="todo-list">${items.map((x) => `<li class="${x.ok ? "is-ok" : ""}"><span class="todo-check" aria-hidden="true">${x.ok ? "✓" : ""}</span><span class="todo-txt"><b>${x.icon} ${x.name}</b><small>${x.info}</small></span>${x.ok ? `<button type="button" class="todo-btn quiet" ${x.okAct || x.act}>${x.okBtn || "Ver"}</button>` : `<button type="button" class="todo-btn" ${x.act}>${x.btn}</button>`}<span class="sr-only">${x.ok ? "Hecho" : "Pendiente"}</span></li>`).join("")}</ul></article>`;
@@ -608,7 +608,7 @@ const whoopExtra = (w) => {
   function backup() {
     const last = FitStore.get("backupInfo")?.lastRequested;
     const lastText = last ? new Date(last).toLocaleString("es-CR") : "Aún no se ha solicitado una copia en este dispositivo";
-    return `<article><h3>Copias de seguridad</h3><p class="tiny subtle">Última descarga solicitada: ${escape(lastText)}. Comprueba que el archivo se haya guardado en Descargas.</p><p>Los datos se guardan en este navegador. Exporta una copia para cambiarlos de dispositivo o protegerlos si borras el almacenamiento.</p><div class="btn-row"><button id="exportAll" class="primary">Exportar todo</button><label class="file-btn">Importar copia<input id="importAll" type="file" accept="application/json" hidden></label></div></article>`;
+    return `<article><h3>Copias de seguridad</h3><p class="tiny subtle">Última descarga solicitada: ${escape(lastText)}. Comprueba que el archivo se haya guardado en Descargas.</p><p>Tus datos se guardan en este dispositivo y en la nube. Descarga una copia si quieres tener un respaldo propio.</p><div class="btn-row"><button id="exportAll" class="primary">Descargar copia</button></div></article>`;
   }
   let rendering = false;
   function show() {
@@ -909,7 +909,7 @@ const whoopExtra = (w) => {
   });
   const settings = document.getElementById("settings");
   const backupAccess = document.createElement("button");
-  backupAccess.type = "button"; backupAccess.textContent = "Copias: descargar o restaurar";
+  backupAccess.type = "button"; backupAccess.textContent = "Descargar copia de respaldo";
   backupAccess.setAttribute("data-open-backup", ""); settings.appendChild(backupAccess);
   document.addEventListener("click", e => {
     if (!e.target.closest("[data-open-backup]")) return;

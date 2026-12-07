@@ -3663,3 +3663,9 @@ body.train-open { overflow: hidden; }
 #exerciseList .ex-section { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 2px 2px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
 #exerciseList .ex-section h3 { margin: 0; color: var(--sec-retos); font-size: 18px; letter-spacing: .04em; text-transform: uppercase; }
 #exerciseList .ex-section span { color: var(--muted); font-size: 13px; }
+
+/* r130 · Kcal y pasos del Whoop solo lectura */
+#dailyForm .whoop-ro { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--bg); }
+#dailyForm .whoop-ro span { color: var(--muted); font-size: 13px; }
+#dailyForm .whoop-ro strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+#dailyForm .whoop-ro-note { grid-column: 1 / -1; margin: 0; }

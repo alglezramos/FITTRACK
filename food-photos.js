@@ -142,7 +142,7 @@
     const d = document.createElement("div");
     d.className = "btn-row";
     d.dataset.photoBackup = "1";
-    d.innerHTML = `<button type="button" id="exportPhotos">Exportar fotos</button><label class="file-btn">Importar fotos<input id="importPhotos" type="file" accept="application/json" hidden></label>`;
+    d.innerHTML = `<button type="button" id="exportPhotos">Descargar fotos</button>`;
     a.append(d);
   }
 
