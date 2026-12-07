@@ -606,7 +606,7 @@ window.createFitNutrition = function ({
       })
       .join("");
     const done = meals.filter((m) => m.slot).length;
-    return `<article id="sec-quick" class="quick-log"><form id="dailyForm" class="quick-day"><label>Whoop kcal<input name="whoop" type="number" min="0" max="20000" step="1" inputmode="numeric" placeholder="2500" value="${escape(d.whoop)}"></label><label>Pasos<input name="steps" type="number" min="0" max="200000" step="1" inputmode="numeric" placeholder="8000" value="${escape(d.steps)}"></label><button class="primary" type="submit">Guardar</button><label class="check"><input name="closed" type="checkbox" ${d.closed ? "checked" : ""}> Día completo: toda la comida y el Whoop final</label></form></article>`;
+    return `<article id="sec-quick" class="quick-log"><form id="dailyForm" class="quick-day"><div class="whoop-ro"><span>⌚ Kcal</span><strong>${has(d.whoop) ? fmt(d.whoop) : "—"}</strong></div><div class="whoop-ro"><span>👣 Pasos</span><strong>${has(d.steps) ? fmt(d.steps) : "—"}</strong></div><button class="primary" type="submit">Guardar</button><p class="tiny subtle whoop-ro-note">Kcal y pasos vienen solos del Whoop (Perfil › 7 · Whoop); no se editan a mano.</p><label class="check"><input name="closed" type="checkbox" ${d.closed ? "checked" : ""}> Día completo: toda la comida y el Whoop final</label></form></article>`;
   }
   // Formulario para una comida libre (nombre + calorías); vive en Comida → Registro del día.
   function renderDiary() {
@@ -1016,14 +1016,10 @@ window.createFitNutrition = function ({
     if (!e.target.checkValidity()) return;
     const fd = new FormData(e.target),
       d = daily();
-    const prevWhoop = d.whoop, prevSteps = d.steps;
-    for (const k of ["whoop", "steps"]) d[k] = fd.get(k) === "" ? "" : Number(fd.get(k));
-    // r126: si cambias a mano las kcal que trajo el Whoop automático, cuenta como valor manual.
-    if (d.whoop !== prevWhoop) delete d.whoopSrc;
-    if (d.steps !== prevSteps) delete d.stepsSrc;
+    // r130: kcal y pasos solo vienen del Whoop; este formulario solo cierra o reabre el día.
     d.closed = fd.has("closed");
     if (d.closed && !has(d.whoop)) {
-      notify("Introduce las calorías finales de Whoop para cerrar el día.");
+      notify("Aún no hay kcal del Whoop para este día. Abre Perfil › 7 · Whoop e importa antes de cerrarlo.");
       return;
     }
     // Un día sin comidas no es «0 kcal confirmadas»: queda abierto hasta registrar lo que comiste.

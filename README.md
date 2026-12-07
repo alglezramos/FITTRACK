@@ -1,5 +1,7 @@
-# EVÓ r130 · El Whoop manda sobre datos viejos
+# EVÓ r130 · El Whoop manda
 
+- **Kcal y pasos solo desde el Whoop**: ya no se editan a mano (Hoy muestra los valores en solo lectura; el formulario solo cierra el día). El valor del Whoop siempre se aplica, también en días cerrados.
+- **Sin restaurar desde una copia**: se quitan «Importar copia» e «Importar fotos»; queda «Descargar copia» como respaldo propio. La recuperación de emergencia (copia buena del navegador si los datos se dañan) se mantiene.
 - La app guarda la última lectura del Whoop y la vuelve a aplicar al abrir, al volver a la app y después de sincronizar con la nube: si otro dispositivo con una versión anterior sube kcal o pasos viejos, se corrigen al momento (los días en curso no se bajan si ya traen un valor del Whoop). La importación desde Whoop pasa de cada 30 a cada 15 min.
 
 # EVÓ r129 · Retos aparte en Entreno

@@ -27,11 +27,12 @@ test("actualiza un día en curso y no cuenta cambios si nada cambió", () => {
   assert.equal(apply(p, [day("2026-12-06", 1900, { final: false })]), 0);
 });
 
-test("no pisa un valor manual en un día cerrado", () => {
+test("r130: el Whoop manda aunque el día esté cerrado con un valor viejo", () => {
   const p = { diary: { "2026-12-04": { meals: [{ id: "m" }], whoop: 3000, steps: "", extras: "", closed: true } } };
   apply(p, [day("2026-12-04", 2500)]);
-  assert.equal(p.diary["2026-12-04"].whoop, 3000);
-  assert.equal(p.diary["2026-12-04"].whoopInfo.strain, 12.3); // el detalle sí se agrega
+  assert.equal(p.diary["2026-12-04"].whoop, 2500);
+  assert.equal(p.diary["2026-12-04"].closed, true); // no reabre el día
+  assert.equal(p.diary["2026-12-04"].whoopInfo.strain, 12.3);
 });
 
 test("sí actualiza un día cerrado si el valor venía del Whoop automático", () => {
@@ -46,12 +47,12 @@ test("ignora días sin gasto o con fecha inválida", () => {
   assert.deepEqual(J(p.diary), {});
 });
 
-test("r128: carga los pasos del Whoop y no pisa pasos manuales de un día cerrado", () => {
+test("r128/r130: carga los pasos del Whoop, también en días cerrados", () => {
   const p = { diary: { "2026-12-04": { meals: [], whoop: "", steps: 9000, extras: "", closed: true } } };
   apply(p, [day("2026-12-05", 2500, { steps: 11234 }), day("2026-12-04", 2400, { steps: 7000 })]);
   assert.equal(p.diary["2026-12-05"].steps, 11234);
   assert.equal(p.diary["2026-12-05"].stepsSrc, "api");
-  assert.equal(p.diary["2026-12-04"].steps, 9000);
+  assert.equal(p.diary["2026-12-04"].steps, 7000);
   apply(p, [day("2026-12-05", 2500, { steps: 12000 })]);
   assert.equal(p.diary["2026-12-05"].steps, 12000);
 });

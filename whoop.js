@@ -2,7 +2,7 @@
 // - Necesita la sesión de la nube (Perfil › 6 · Nube). Los tokens del Whoop quedan en el servidor, nunca en el navegador.
 // - Al abrir la app (y como máximo cada 30 min) trae los últimos 7 días: kcal → «Whoop kcal» del día, pasos → «Pasos»,
 //   y además strain, recuperación, VFC, pulso en reposo y sueño (diary[fecha].whoopInfo).
-// - No pisa un valor escrito a mano en un día ya cerrado.
+// - r130: kcal y pasos no se editan a mano; el valor del Whoop siempre manda.
 (function (g) {
   const FN = "https://ckfmysufhrtnzgnsxfdy.supabase.co/functions/v1/whoop";
   const KEY = "sb_publishable_hhXjCPMpNq6AEfCZcT-R4A_kuySNOlI";
@@ -38,11 +38,9 @@
       if (!w || !/^\d{4}-\d{2}-\d{2}$/.test(w.date) || !(w.kcal > 0)) continue;
       const before = JSON.stringify(p.diary[w.date] || null);
       const d = (p.diary[w.date] ||= { meals: [], whoop: "", steps: "", extras: "", closed: false });
-      const manualClosed = d.closed && d.whoop !== "" && d.whoop != null && d.whoopSrc !== "api";
-      if (!manualClosed) { d.whoop = w.kcal; d.whoopSrc = "api"; }
-      // r128: pasos del Whoop (step_count del ciclo), con la misma regla: no pisa pasos escritos a mano en un día cerrado.
-      const manualSteps = d.closed && d.steps !== "" && d.steps != null && d.stepsSrc !== "api";
-      if (w.steps > 0 && !manualSteps) { d.steps = w.steps; d.stepsSrc = "api"; }
+      // r130: kcal y pasos solo vienen del Whoop (no se editan a mano), así que siempre manda su valor.
+      d.whoop = w.kcal; d.whoopSrc = "api";
+      if (w.steps > 0) { d.steps = w.steps; d.stepsSrc = "api"; }
       d.whoopInfo = { strain: w.strain, final: !!w.final, recovery: w.recovery, rhr: w.rhr, hrv: w.hrv, sleepH: w.sleepH, sleepPerf: w.sleepPerf };
       for (const k of Object.keys(d.whoopInfo)) if (d.whoopInfo[k] == null) delete d.whoopInfo[k];
       if (JSON.stringify(d) !== before) changed++;
