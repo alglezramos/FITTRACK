@@ -371,6 +371,36 @@ const whoopExtra = (w) => {
     const v = Number((program.weeks[pos.week] || {})[k]);
     return v > 0 ? v : null;
   }
+  // r127: pronóstico de llegada a la meta (tendencia del peso + déficit real) para «Hoy».
+  function forecastCard() {
+    if (!window.FitForecast || !program.start || !C.has(program.initialWeight)) return "";
+    const t = today(), weights = [];
+    for (let dt = C.datePlus(t, -35); dt <= t; dt = C.datePlus(dt, 1)) { const v = weightOn(dt); if (v) weights.push({ date: dt, value: v }); }
+    const deficits = [];
+    for (let i = 14; i >= 0; i--) { const dt = C.datePlus(t, -i), v = C.confirmed(program.diary[dt] || {}); if (v != null) deficits.push({ date: dt, value: v }); }
+    const target = Math.round((Number(program.initialWeight) - C.GOAL_KG) * 10) / 10, end = C.datePlus(program.start, W() * 7 - 1);
+    const f = FitForecast.compute({ weights, deficits, today: t, target, end });
+    const nice = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("es-CR", { day: "numeric", month: "short", timeZone: "UTC" });
+    const kg = (n) => fmt(Math.round(n * 10) / 10) + " kg";
+    let big, sub, tone = "";
+    if (!f.trend) { big = "Faltan pesadas"; sub = "Para estimar hacen falta al menos 4 pesadas en las últimas 4 semanas."; }
+    else if (f.reached) { big = "🎉 Meta alcanzada"; sub = `Tendencia ${kg(f.current)} · meta ${kg(target)}.`; tone = "good"; }
+    else if (f.eta) { big = "≈ " + nice(f.eta); sub = `A tu ritmo de <b>${fmt(f.ratePerWeek)} kg/semana</b> llegas a ${kg(target)}.`; tone = f.eta <= end ? "good" : "warn"; }
+    else { big = "Sin bajada"; sub = `Tu peso no baja en las últimas semanas (${fmt(f.ratePerWeek)} kg/semana).`; tone = "bad"; }
+    const rows = [];
+    if (f.trend) rows.push(`<div><span>Hoy (tendencia)</span><strong>${kg(f.current)}</strong></div><div><span>Faltan</span><strong>${f.remaining > 0 ? kg(f.remaining) : "0 kg"}</strong></div>`);
+    rows.push(`<div><span>Déficit real</span><strong>${f.deficit ? fmt(f.deficit.avg) + " kcal/día" : "—"}</strong></div>`);
+    const lines = [];
+    if (f.neededDeficit != null)
+      lines.push(f.realistic
+        ? `Para llegar el ${nice(end)} (fin del programa) necesitas ≈ <b>${fmt(f.neededDeficit)} kcal/día</b> de déficit (${fmt(f.neededPerWeek)} kg/semana).`
+        : `Para el ${nice(end)} harían falta ${fmt(f.neededPerWeek)} kg/semana: no es realista. Considera alargar el programa en Perfil.`);
+    else if (f.daysLeft <= 0 && !f.reached) lines.push(`El programa terminó el ${nice(end)}. Puedes empezar un ciclo nuevo en Perfil.`);
+    lines.push(f.deficit
+      ? `Déficit medio de ${f.deficit.n} días cerrados ≈ ${fmt(f.deficit.perWeek)} kg/semana.`
+      : "Déficit real: cierra días con comidas y Whoop para compararlo con tu peso.");
+    return `<article class="dash-card forecast-card"><div class="dash-head"><span>🎯 Llegada a la meta</span><strong class="${tone}">Meta ${kg(target)}</strong></div><div class="dash-big"><strong>${big}</strong></div><p class="tiny">${sub}</p><div class="dash-row">${rows.join("")}</div><p class="tiny subtle">${lines.join(" ")} Estimación: tendencia de tus pesadas de 4 semanas; no es una promesa.</p></article>`;
+  }
   // Día con actividad: cardio, fuerza (serie o ejercicio completado) o reto.
   function activeOn(day) {
     if (program.sessions.some((x) => x.date === day)) return true;
@@ -458,7 +488,7 @@ const whoopExtra = (w) => {
     items.push({ ok: !!d.closed, icon: "✅", name: "Cerrar día", info: d.closed ? "Día completo" : "Cuando tengas la comida y el Whoop final", act: 'data-jump="sec-quick" data-focus="closed"', btn: "Cerrar" });
     const doneN = items.filter((x) => x.ok).length;
     const todoCard = `<article class="dash-card todo-card"><div class="dash-head"><span>📋 Tu día</span><strong class="${doneN === items.length ? "good" : ""}">${doneN} de ${items.length} listos</strong></div>${bar(doneN, items.length)}<ul class="todo-list">${items.map((x) => `<li class="${x.ok ? "is-ok" : ""}"><span class="todo-check" aria-hidden="true">${x.ok ? "✓" : ""}</span><span class="todo-txt"><b>${x.icon} ${x.name}</b><small>${x.info}</small></span>${x.ok ? `<button type="button" class="todo-btn quiet" ${x.okAct || x.act}>${x.okBtn || "Ver"}</button>` : `<button type="button" class="todo-btn" ${x.act}>${x.btn}</button>`}<span class="sr-only">${x.ok ? "Hecho" : "Pendiente"}</span></li>`).join("")}</ul></article>`;
-    return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
+    return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}${forecastCard()}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
   }
   insights = window.createFitPanel({ getProgram: () => program, week, today, escape, weightOn, bar, kcalTarget });
   explorer = window.createProgressExplorer({getProgram:()=>program,getStrength:()=>state,week,today,weightOn,escape,root,rerender:show,challenges,weekReview,weightEditor:weight,

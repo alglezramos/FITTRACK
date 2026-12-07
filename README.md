@@ -1,3 +1,10 @@
+# EVÓ r127 · Comidas en un toque y pronóstico de meta
+
+Basada en r126.
+
+- **⚡ En un toque** (Comida › Registro, arriba): «Repetir ayer» por tiempo de comida o todo el día, y tus 5 comidas más frecuentes de los últimos 30 días (mínimo 2 veces), cada una en su tiempo de comida habitual. Un toque registra en la fecha activa, sin pasar por la porción; el aviso permite deshacer. Cálculos en `quick-meals.js` (solo lectura).
+- **🎯 Llegada a la meta** (Hoy): fecha estimada para llegar a la meta según la tendencia de tus pesadas (regresión de 28 días, mínimo 4 pesadas en ≥ 7 días), ritmo en kg/semana, peso de tendencia y kg que faltan. Compara con el déficit real (días cerrados de los últimos 14, 7.700 kcal ≈ 1 kg) y calcula el déficit diario necesario para llegar al fin del programa; si pasa de 1,5 kg/semana avisa que no es realista. Cálculos en `forecast.js`.
+
 # EVÓ r126 · Modo entrenando y Whoop automático
 
 Basada en r125.
