@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r124-chat-ia";
+const CACHE = "fittrack-r125-sync-auto";
 const FILES = [
   "./",
   "./index.html",
