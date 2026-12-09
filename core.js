@@ -257,6 +257,8 @@
       if (!object(p.goals)) throw Error("Metas inválidas");
       for (const v of Object.values(p.goals)) if (!number(Number(v), 0.1, 10000000)) throw Error("Meta inválida");
     }
+    if (p.yearGoals !== undefined && (!object(p.yearGoals) || !Array.isArray(p.yearGoals.list) || p.yearGoals.list.some((x) => !object(x) || typeof x.id !== "string")))
+      throw Error("Metas del año inválidas");
     if (p.shopping !== undefined) {
       if (!object(p.shopping)) throw Error("Lista del súper inválida");
       for (const [week, rows] of Object.entries(p.shopping)) {

@@ -100,7 +100,21 @@
     const el = document.getElementById("saveState");
     if (el && /Guardado/.test(el.textContent)) { el.className = "save-state ok"; el.textContent = "☁️ Guardado y sincronizado"; }
   };
+  // r131: nunca se sube ni se aplica algo que la app no podría volver a abrir.
+  const check = (d, where) => {
+    if (!d.program || !g.FitCore?.validate || !g.FitCalendar?.migrate) return;
+    try { g.FitCore.validate(g.FitCalendar.migrate(JSON.parse(JSON.stringify(d.program)))); }
+    catch (e) { throw Error(`datos no válidos en ${where} (${e.message})`); }
+  };
+  // r131: separa metas del año y objetivos si otro dispositivo con una versión anterior los subió mezclados,
+  // y conserva las metas del año si esa versión las subió sin ellas.
+  const repair = (row, mine) => {
+    let program = g.FitStore.splitGoals(row.program, mine.program);
+    if (program && !program.yearGoals && mine.program?.yearGoals) program = { ...program, yearGoals: mine.program.yearGoals };
+    return { ...row, program };
+  };
   const push = async (data, expectedRev) => {
+    check(data, "este dispositivo");
     const body = { ...pick(data), device: device() };
     if (expectedRev == null) {
       const rows = await rest("POST", "", body, "return=representation");
@@ -154,29 +168,41 @@
     if (navigator.onLine === false) return setStatus(st.dirty ? "Sin conexión · cambios pendientes de subir" : "Sin conexión", "");
     setStatus("Sincronizando…");
     const rows = await rest("GET", `?user_id=eq.${st.session.user.id}&select=program,strength,cloud_rev,updated_at,device`);
-    const remote = rows[0];
     const mine = local();
+    const remote = rows[0] && repair(rows[0], mine);
+    const repaired = !!remote && !same(rows[0], remote); // la nube necesita la versión corregida
+    const base = parse(st.base);
+    if (base) base.program = g.FitStore.splitGoals(base.program, mine.program);
     if (!remote) {
       if (isEmpty(mine)) return setStatus("Nube vacía", "");
       const row = await push(mine, null);
       return markSynced(row, mine);
     }
     if (st.cloudRev === remote.cloud_rev) {
-      if (!st.dirty && same(mine, parse(st.base))) return markSynced(remote, mine);
+      if (!st.dirty && !repaired && same(mine, base)) return markSynced(remote, mine);
       const row = await push(mine, remote.cloud_rev);
       if (row) return markSynced(row, mine);
       return syncOnce(); // otro dispositivo subió justo antes
     }
     // La nube cambió desde la última vez (u este dispositivo nunca se sincronizó).
-    if (same(mine, remote)) return markSynced(remote, mine);
-    const base = parse(st.base);
+    check(remote, "la nube");
+    const adopt = async () => {
+      if (!repaired) return applyRemote(remote);
+      const row = await push(remote, remote.cloud_rev);
+      return row ? applyRemote({ ...remote, cloud_rev: row.cloud_rev }) : syncOnce();
+    };
+    if (same(mine, remote)) {
+      if (!repaired) return markSynced(remote, mine);
+      const row = await push(mine, remote.cloud_rev);
+      return row ? markSynced(row, mine) : syncOnce();
+    }
     const localChanged = st.cloudRev == null ? !isEmpty(mine) : st.dirty || !same(mine, base);
-    if (!localChanged) return applyRemote(remote);
+    if (!localChanged) return adopt();
     // Los dos lados cambiaron: se combina y, donde chocan, gana el cambio más reciente.
     const remoteAt = Date.parse(remote.updated_at) || 0;
     const oursWins = (st.localAt || 0) > remoteAt;
     const merged = merge(st.cloudRev == null ? undefined : base, mine, pick(remote), oursWins);
-    if (same(merged, remote)) return applyRemote(remote);
+    if (same(merged, remote)) return adopt();
     const row = await push(merged, remote.cloud_rev);
     if (!row) return syncOnce();
     if (same(merged, mine)) return markSynced(row, mine);

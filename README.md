@@ -1,3 +1,10 @@
+# EVÓ r131 · Arreglo de «Meta inválida» y de la sincronización
+
+- **Causa:** las metas del año (r123) y los objetivos del ciclo (kcal, proteína, cardio) compartían `program.goals`. Al abrir Metas se pisaban, la app rechazaba los datos en la siguiente apertura y dejaba de guardar y sincronizar.
+- Las metas del año pasan a `program.yearGoals`. Los datos mezclados se separan solos al abrir y al sincronizar; los objetivos pisados se recuperan de la copia buena o del otro dispositivo.
+- La nube valida antes de subir y antes de aplicar.
+- «Restaurar copia» ya no borra de la nube lo registrado después de la copia: se combina.
+
 # EVÓ r130 · El Whoop manda
 
 - **Kcal y pasos solo desde el Whoop**: ya no se editan a mano (Hoy muestra los valores en solo lectura; el formulario solo cierra el día). El valor del Whoop siempre se aplica, también en días cerrados.
