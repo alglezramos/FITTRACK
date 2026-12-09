@@ -28,6 +28,16 @@
     locked = "Los datos guardados están dañados. Se conservó una copia aparte; importa un respaldo desde Opciones.";
   }
   if (!data || typeof data !== "object") data = {};
+  // r131: las metas del año (r123) se guardaban en program.goals, el mismo campo que los objetivos del ciclo
+  // (kcal, proteína, cardio…): los pisaban y la app rechazaba los datos al abrir («Meta inválida»).
+  // Ahora viven en program.yearGoals. Esta función separa los datos mezclados sin perder nada; «ref» es otra
+  // versión del programa de la que recuperar los objetivos pisados. No modifica el original.
+  const splitGoals = (p, ref) => {
+    if (!p || typeof p !== "object" || !p.goals || !Array.isArray(p.goals.list)) return p;
+    const { v, year, list, ...targets } = p.goals;
+    const old = ref && ref.goals && !Array.isArray(ref.goals.list) ? ref.goals : {};
+    return { ...p, goals: { ...old, ...targets }, yearGoals: p.yearGoals || { v, year, list } };
+  };
   // r103: número de revisión para detectar cambios hechos desde otra pestaña.
   let rev = Number(data.rev) || 0;
   let stale = false;
@@ -44,7 +54,13 @@
       migrated = true;
     }
   }
-  const recordSignature = (part,value) => JSON.stringify(part === 'program' ? [value?.diary,value?.weeks,value?.sessions,value?.meds,value?.wellbeing,value?.customFoods,value?.foodEdits,value?.customMenus,value?.recipeEdits,value?.goals] : value);
+  {
+    let good = null;
+    try { good = parse(localStorage.getItem(KEY + ".ultima-buena")); } catch {}
+    const fixed = splitGoals(data.program, good && good.program);
+    if (fixed !== data.program) { data.program = fixed; migrated = true; }
+  }
+  const recordSignature = (part,value) => JSON.stringify(part === 'program' ? [value?.diary,value?.weeks,value?.sessions,value?.meds,value?.wellbeing,value?.customFoods,value?.foodEdits,value?.customMenus,value?.recipeEdits,value?.goals,value?.yearGoals] : value);
   const signatures = {program:recordSignature('program',data.program),strength:recordSignature('strength',data.strength)};
   // Lo último escrito de cada parte; vacío si hubo migración pendiente de guardar.
   const written = {};
@@ -152,6 +168,7 @@
   if (migrated && !locked) {
     try {
       write();
+      raw = localStorage.getItem(KEY); // la «copia buena» debe ser la ya corregida
     } catch {}
   }
   const BACKUP_VERSION = "fittrack-complete-2";
@@ -252,6 +269,15 @@
     if (!confirm(`¿Restaurar la copia del ${goodDate()}? Lo registrado después de esa fecha se perderá; los datos dañados quedan guardados aparte.`)) return;
     try { localStorage.setItem(KEY + ".cuarentena", localStorage.getItem(KEY) || ""); } catch {}
     localStorage.setItem(KEY, good);
+    // r131: lo que falta en una copia vieja no es un borrado. Se olvida la base de sincronización para que
+    // la nube se combine con la copia (y mande donde choquen) en vez de perder lo registrado después.
+    try {
+      const n = parse(localStorage.getItem(KEY + ".nube"));
+      if (n) {
+        delete n.cloudRev; delete n.base; n.dirty = false; n.localAt = 0;
+        localStorage.setItem(KEY + ".nube", JSON.stringify(n));
+      }
+    } catch {}
     location.reload();
   };
   const showLocked = () => {
@@ -307,6 +333,8 @@
     MIN_WEEKS,
     MAX_WEEKS,
     _merge3: merge3,
+    _restoreGood: restoreGood,
+    splitGoals,
     get: (part) => data[part] ?? null,
     set(part, value) {
       // r103: si no cambió nada, no se escribe (así abrir la app no deja desactualizadas a otras pestañas).

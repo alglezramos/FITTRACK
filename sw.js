@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r130-whoop-manda";
+const CACHE = "fittrack-r131-metas-sync";
 const FILES = [
   "./",
   "./index.html",

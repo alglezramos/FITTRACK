@@ -1,6 +1,6 @@
 // r123 · Metas del año: EVÓ como tracker de metas por área.
 // Tipos: «books» (libros con título y páginas), «habit» (diario), «recurring» (cada N meses)
-// y «milestones» (hitos con fecha límite). Todo vive en program.goals y se sincroniza con la nube.
+// y «milestones» (hitos con fecha límite). Todo vive en program.yearGoals (r131; program.goals son los objetivos del ciclo) y se sincroniza con la nube.
 window.createFitGoals = function ({ getProgram, persist, show, escape, today }) {
   const YEAR = 2027, DUE = "2027-12-31";
   const AREAS = [
@@ -27,8 +27,8 @@ window.createFitGoals = function ({ getProgram, persist, show, escape, today }) 
   });
   const G = () => {
     const p = getProgram();
-    if (!p.goals || !Array.isArray(p.goals.list)) p.goals = defaults();
-    return p.goals;
+    if (!p.yearGoals || !Array.isArray(p.yearGoals.list)) p.yearGoals = defaults();
+    return p.yearGoals;
   };
   const byId = (id) => G().list.find((g) => g.id === id);
   const stamp = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

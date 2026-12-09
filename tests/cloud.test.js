@@ -116,3 +116,57 @@ test("guardar localmente marca cambios pendientes con la hora", async () => {
   assert.ok(nubeState(ctx).localAt >= before);
   assert.equal(cloud.row.program.diary.d9.kcal, 1);
 });
+
+// ---------- r131 · metas del año y objetivos del ciclo ----------
+const LIST = { v: 1, year: 2027, list: [{ id: "leer-20", type: "habit", name: "Leer", done: { "2026-12-06": 1 } }] };
+const TARGETS = { kcal: 1800, protein: 120, cardioMin: 180 };
+
+test("r131: dispositivo bloqueado por «Meta inválida» se repara y baja lo nuevo sin perder metas", async () => {
+  const old = { diary: { d1: { kcal: 1 } }, sessions: [], goals: LIST };
+  const cloud = fakeCloud({ program: { diary: { d1: { kcal: 1 }, d2: { kcal: 2 } }, sessions: [{ id: "s" }], goals: TARGETS }, strength: {}, cloud_rev: 62, updated_at: later(0) });
+  const ctx = device({ program: old, nube: { cloudRev: 43, base: JSON.stringify({ program: old, strength: {} }), dirty: false, localAt: 1 }, cloud });
+  await sync(ctx);
+  for (const p of [J(ctx.FitStore.get("program")), J(cloud.row.program)]) {
+    assert.deepEqual(p.goals, TARGETS);
+    assert.deepEqual(p.yearGoals, LIST);
+    assert.equal(p.diary.d2.kcal, 2);
+    assert.equal(p.sessions.length, 1);
+  }
+  const n = cloud.row.cloud_rev;
+  await sync(ctx);
+  assert.equal(cloud.row.cloud_rev, n, "no sigue subiendo sin cambios");
+});
+
+test("r131: si una versión anterior sube metas mezcladas, se conservan los objetivos", async () => {
+  const good = { diary: {}, goals: TARGETS, yearGoals: LIST };
+  const cloud = fakeCloud({ program: { diary: { d: { kcal: 9 } }, goals: LIST }, strength: {}, cloud_rev: 9, updated_at: later(0) });
+  const ctx = device({ program: good, nube: { cloudRev: 8, base: JSON.stringify({ program: good, strength: {} }) }, cloud });
+  await sync(ctx);
+  assert.deepEqual(J(cloud.row.program), { diary: { d: { kcal: 9 } }, goals: TARGETS, yearGoals: LIST });
+  assert.deepEqual(J(ctx.FitStore.get("program")), J(cloud.row.program));
+});
+
+test("r131: datos inválidos en la nube no se aplican", async () => {
+  const p = { diary: {} };
+  const cloud = fakeCloud({ program: { diary: { malo: 1 } }, strength: {}, cloud_rev: 2, updated_at: later(0) });
+  const ctx = device({ program: p, nube: { cloudRev: 1, base: JSON.stringify({ program: p, strength: {} }) }, cloud });
+  ctx.FitCalendar = { migrate: (x) => x };
+  ctx.FitCore = { validate: (x) => { if (x.diary.malo) throw Error("mal"); } };
+  await sync(ctx);
+  assert.deepEqual(J(ctx.FitStore.get("program")), p);
+});
+
+test("r131: restaurar la copia buena no borra de la nube lo registrado después", async () => {
+  const run = { id: "run7", date: "2026-12-07" };
+  const now = { diary: {}, sessions: [{ id: "a" }, run] };
+  const cloud = fakeCloud({ program: now, strength: {}, cloud_rev: 57, updated_at: later(-1000) });
+  const ctx = device({ program: now, nube: { cloudRev: 57, base: JSON.stringify({ program: now, strength: {} }), localAt: Date.now() }, cloud });
+  await sync(ctx);
+  ctx.localStorage.setItem(KEY + ".ultima-buena", JSON.stringify({ program: { diary: {}, sessions: [{ id: "a" }] }, strength: {}, rev: 1 }));
+  ctx.FitStore._restoreGood();
+  const again = load(["store.js"], { storage: ctx.localStorage });
+  again._fetch = cloud.fetch;
+  require("vm").runInContext(require("fs").readFileSync(require("path").join(__dirname, "..", "cloud.js"), "utf8"), again);
+  await sync(again);
+  assert.deepEqual(J(cloud.row.program.sessions.map((s) => s.id)).sort(), ["a", "run7"]);
+});

@@ -91,3 +91,13 @@ test("datos dañados: se bloquea la escritura y se guarda cuarentena", () => {
   assert.equal(ctx.localStorage.getItem(KEY + ".cuarentena"), "{no es json");
   assert.throws(() => ctx.FitStore.set("program", { a: 1 }));
 });
+
+test("r131: metas mezcladas se separan al abrir y recuperan los objetivos de la copia buena", () => {
+  const list = { v: 1, year: 2027, list: [{ id: "libros" }] };
+  const storage = { ...saved({ goals: list }, {}), [KEY + ".ultima-buena"]: JSON.stringify({ program: { goals: { kcal: 1800 } } }) };
+  const ctx = load(["store.js"], { storage });
+  const disk = JSON.parse(ctx.localStorage.getItem(KEY)).program;
+  assert.deepEqual(disk, { goals: { kcal: 1800 }, yearGoals: list });
+  ctx.FitStore.keepGood();
+  assert.deepEqual(JSON.parse(ctx.localStorage.getItem(KEY + ".ultima-buena")).program, disk);
+});
