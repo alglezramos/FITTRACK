@@ -4,8 +4,8 @@
     ["ia", "✨", "Comida con IA", ["food", { click: "[data-ai-open]" }]],
     ["food", "🍽", "Alimento", ["food", { click: "[data-quick-food]" }]],
     ["weight", "⚖️", "Peso", ["home", { jump: "dashWeight", focus: "[data-weight-metric]" }]],
-    ["train", "🏋️", "Entreno", ["training", {}]],
-    ["cardio", "🏃", "Cardio o judo", ["training", { jump: "cardioEntry" }]],
+    ["train", "🏋️", "Fuerza", ["training", {}]],
+    ["cardio", "🏃", "Cardio", ["training", { jump: "cardioEntry" }]],
     ["mood", "🩹", "Energía y molestias", ["home", { jump: "sec-checkin" }]],
   ];
   const fab = document.createElement("button");
