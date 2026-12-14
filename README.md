@@ -1,3 +1,7 @@
+# EVÓ r135 · Etiquetas del «+»
+
+- En el botón «+», «Entreno» pasa a «Fuerza» y «Cardio o judo» a «Cardio».
+
 # EVÓ r134 · Botón «+» y «Cómo estás hoy»
 
 - **Botón «+»** fijo en Hoy, Entreno, Nutrición, Metas y Progreso: comida con IA, alimento, peso, entreno, cardio o judo, energía y molestias. Lleva a la pestaña y abre o enfoca lo que hay que llenar.
