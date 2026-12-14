@@ -1,4 +1,4 @@
-// EVÓ · Analiza la foto de una comida con Claude (visión) y devuelve kcal y macros aproximados.
+// EVÓ · Analiza una comida con Claude (foto, o solo la descripción desde r132) y devuelve kcal y macros aproximados.
 // Requiere sesión (verify_jwt) y la API key de Anthropic en Supabase › Edge Functions › Secrets
 // (acepta ANTHROPIC_API_KEY, EVO_API_KEY o "EVO API KEY").
 // Opcionales: EVO_MODEL (por defecto claude-opus-5-5), ANTHROPIC_VERSION y ALLOWED_EMAILS (correos separados por comas).
@@ -39,16 +39,16 @@ const nutr = {
 };
 const TOOL = {
   name: "registrar_estimacion",
-  description: "Devuelve la estimación nutricional de la comida de la foto. Úsala SIEMPRE para responder.",
+  description: "Devuelve la estimación nutricional de la comida (de la foto o de la descripción). Úsala SIEMPRE para responder.",
   input_schema: {
     type: "object",
     properties: {
       reply: { type: "string", description: "Respuesta breve al usuario en español (1–2 frases): qué identificaste o, si te corrigió, qué cambiaste" },
-      is_food: { type: "boolean", description: "false si la foto no muestra comida o bebida" },
+      is_food: { type: "boolean", description: "false si la foto o el texto no describen comida o bebida" },
       dish: { type: "string", description: "Nombre corto del plato en español (máx. 60 caracteres)" },
       items: {
         type: "array",
-        description: "Cada componente visible del plato",
+        description: "Cada componente del plato (visible o descrito)",
         items: {
           type: "object",
           properties: {
@@ -66,11 +66,12 @@ const TOOL = {
   },
 };
 const SYSTEM =
-  "Eres un nutricionista que estima porciones a partir de fotos. El usuario vive en Costa Rica; reconoce platos ticos " +
+  "Eres un nutricionista que estima porciones a partir de fotos o de descripciones escritas. El usuario vive en Costa Rica; reconoce platos ticos " +
   "(gallo pinto, casado, chifrijo, arroz con pollo, picadillos, plátano maduro, tortillas, natilla, etc.). " +
   "Identifica cada componente visible, estima su peso usando referencias del plato, cubiertos o manos, y calcula kcal, " +
   "proteína, carbohidratos, grasas y fibra con valores de referencia tipo USDA. Incluye el aceite o la grasa de cocción " +
-  "probable y las salsas visibles. Sé realista: no redondees a la baja. Usa la descripción del usuario para lo que la foto no muestra. " +
+  "probable y las salsas visibles. Sé realista: no redondees a la baja. Usa la descripción del usuario para lo que la foto no muestra. Sin foto, estima a partir del texto: respeta las cantidades que el usuario da " +
+  "y, si no las da, usa porciones típicas de un adulto e indícalo en los supuestos; incluye la grasa de cocción probable si la preparación la lleva. " +
   "Si el usuario corrige algo (alimento, cantidad, preparación), confía en su corrección porque él vio la comida, y devuelve la estimación completa " +
   "recalculada, no solo lo que cambió. Responde SIEMPRE llamando a la herramienta registrar_estimacion, sin texto aparte.";
 
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
     headers: { Authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") || "" },
   });
   const user = who.ok ? await who.json().catch(() => null) : null;
-  if (!user?.id) return json({ error: "Inicia sesión en Perfil › Nube para usar la foto con IA" }, 401);
+  if (!user?.id) return json({ error: "Inicia sesión en Perfil › Nube para usar la IA" }, 401);
   const allowed = (Deno.env.get("ALLOWED_EMAILS") || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
   if (allowed.length && !allowed.includes(String(user.email || "").toLowerCase())) return json({ error: "Cuenta sin acceso a la IA" }, 403);
   const key = anthropicKey();
@@ -109,16 +110,19 @@ Deno.serve(async (req) => {
   }
   const image = String(body.image || "").replace(/^data:[^,]+,/, "");
   const mediaType = TYPES.includes(String(body.mediaType)) ? String(body.mediaType) : "image/jpeg";
-  if (!image || image.length > MAX_B64) return json({ error: "Falta la foto o es demasiado grande" }, 400);
+  if (image.length > MAX_B64) return json({ error: "La foto es demasiado grande" }, 400);
   // Conversación: el primer mensaje del usuario va con la foto; luego se alternan estimaciones y correcciones.
   const turns = (Array.isArray(body.messages) && body.messages.length ? body.messages : [{ role: "user", text: body.note || "" }])
     .slice(-13)
     .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", text: String(m.text || "").slice(0, 1500).trim() }));
   while (turns.length && turns[0].role !== "user") turns.shift();
   if (!turns.length || turns[turns.length - 1].role !== "user") return json({ error: "Falta tu mensaje" }, 400);
+  if (!image && !turns[0].text) return json({ error: "Describe qué comiste" }, 400);
   for (let i = 1; i < turns.length; i++) if (turns[i].role === turns[i - 1].role) return json({ error: "Conversación no válida" }, 400);
   const messages = turns.map((t, i) =>
-    i === 0
+    i === 0 && !image
+      ? { role: "user", content: `Comida descrita por el usuario (sin foto): ${t.text}` }
+      : i === 0
       ? { role: "user", content: [{ type: "image", source: { type: "base64", media_type: mediaType, data: image } }, { type: "text", text: t.text ? `Descripción del usuario: ${t.text}` : "Estima esta comida." }] }
       : { role: t.role, content: t.text || (t.role === "user" ? "Revisa tu estimación." : "(estimación anterior)") },
   );
@@ -162,7 +166,7 @@ Deno.serve(async (req) => {
   return json({
     reply: String(est.reply || "").slice(0, 500),
     is_food: est.is_food !== false && items.length > 0,
-    dish: String(est.dish || "Comida (foto)").slice(0, 60),
+    dish: String(est.dish || (image ? "Comida (foto)" : "Comida")).slice(0, 60),
     items,
     confidence: ["alta", "media", "baja"].includes(String(est.confidence)) ? est.confidence : "media",
     notes: String(est.notes || "").slice(0, 400),

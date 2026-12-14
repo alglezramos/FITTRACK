@@ -74,8 +74,9 @@ window.createFitNutrition = function ({
   };
   const aiBubble = (m, latest) => {
     if (m.role === "user") return `<div class="ai-msg me"><p>${m.text ? escape(m.text) : '<span class="subtle">📷 Foto sin descripción</span>'}</p></div>`;
+    // r132: sin foto, el mensaje del usuario es la descripción.
     const r = m.result, t = aiTotals(r.items);
-    return `<div class="ai-msg bot${latest ? " latest" : ""}"><p>${escape(r.reply || (r.is_food ? "Esta es mi estimación." : "No reconocí comida en la foto."))}</p>${r.is_food ? `<small>${escape(r.dish)} · <b>${fmt(t.kcal)} kcal</b>${latest ? "" : " (versión anterior)"}</small>` : ""}</div>`;
+    return `<div class="ai-msg bot${latest ? " latest" : ""}"><p>${escape(r.reply || (r.is_food ? "Esta es mi estimación." : "No reconocí comida."))}</p>${r.is_food ? `<small>${escape(r.dish)} · <b>${fmt(t.kcal)} kcal</b>${latest ? "" : " (versión anterior)"}</small>` : ""}</div>`;
   };
   const aiPanel = () => {
     if (!ai) return "";
@@ -99,11 +100,11 @@ window.createFitNutrition = function ({
       : ai.status === "error" ? `<div class="ai-msg bot err"><p>⚠️ ${escape(ai.error)}</p><button data-ai-retry>Reintentar</button></div>` : "";
     const full = ai.chat.length >= MAX_TURNS;
     const composer =
-      ai.status === "compose" ? `<form id="aiChatForm" class="ai-compose"><label>Describe brevemente (opcional)<textarea id="aiMsg" rows="2" maxlength="500" placeholder="Ej.: casado con pollo a la plancha, arroz integral, sin aceite"></textarea></label><div class="btn-row"><button class="primary" type="submit">Analizar</button><button type="button" data-ai-cancel>Cancelar</button></div></form>`
-      : ai.status === "ready" ? `<form id="aiChatForm" class="ai-compose">${full ? '<p class="tiny subtle">Llegaste al máximo de correcciones para esta foto. Registra o empieza con otra foto.</p>' : `<label>¿Algo está mal? Corrígeme<textarea id="aiMsg" rows="2" maxlength="500" placeholder="Ej.: no era arroz blanco sino integral y la porción era la mitad" required>${escape(ai.draft || "")}</textarea></label>`}<div class="btn-row">${full ? "" : '<button type="submit">Enviar corrección</button>'}<button type="button" data-ai-cancel>Cancelar</button></div></form>`
+      ai.status === "compose" ? `<form id="aiChatForm" class="ai-compose">${ai.photo ? '<label>Describe brevemente (opcional)<textarea id="aiMsg" rows="2" maxlength="500" placeholder="Ej.: casado con pollo a la plancha, arroz integral, sin aceite"></textarea></label>' : `<label>¿Qué comiste? Incluye cantidades si las sabes<textarea id="aiMsg" rows="3" maxlength="500" required placeholder="Ej.: 4 salchichas con chile dulce y cebolla, 150 g de arroz y una salsa ranchera pequeña">${escape(ai.draft || "")}</textarea></label>`}<div class="btn-row"><button class="primary" type="submit">Analizar</button><button type="button" data-ai-cancel>Cancelar</button></div></form>`
+      : ai.status === "ready" ? `<form id="aiChatForm" class="ai-compose">${full ? '<p class="tiny subtle">Llegaste al máximo de correcciones para esta comida. Regístrala o empieza otra.</p>' : `<label>¿Algo está mal? Corrígeme<textarea id="aiMsg" rows="2" maxlength="500" placeholder="Ej.: no era arroz blanco sino integral y la porción era la mitad" required>${escape(ai.draft || "")}</textarea></label>`}<div class="btn-row">${full ? "" : '<button type="submit">Enviar corrección</button>'}<button type="button" data-ai-cancel>Cancelar</button></div></form>`
       : ai.status === "loading" ? '<div class="btn-row"><button type="button" data-ai-cancel>Cancelar</button></div>'
       : '<div class="btn-row"><button type="button" data-ai-cancel>Cerrar</button></div>';
-    return `<div class="ai-panel" id="aiPanel"><div class="eyebrow">📷 FOTO CON IA</div>${img}<div class="ai-thread">${thread}${status}</div>${detail}${composer}<p class="tiny subtle">Valores aproximados. Después puedes editarlos con «Editar».</p></div>`;
+    return `<div class="ai-panel" id="aiPanel"><div class="eyebrow">${ai.photo ? "📷 FOTO CON IA" : "✍️ COMIDA DESCRITA CON IA"}</div>${img}<div class="ai-thread">${thread}${status}</div>${detail}${composer}<p class="tiny subtle">Valores aproximados. Después puedes editarlos con «Editar».</p></div>`;
   };
   const aiRun = async () => {
     const mine = ai;
@@ -125,7 +126,7 @@ window.createFitNutrition = function ({
   const aiSend = () => {
     if (!ai || !["compose", "ready"].includes(ai.status) || ai.chat.length >= MAX_TURNS) return;
     const text = (document.getElementById("aiMsg")?.value || "").trim().slice(0, 500);
-    if (ai.status === "ready" && !text) return;
+    if ((ai.status === "ready" || !ai.photo) && !text) return document.getElementById("aiMsg")?.reportValidity?.();
     ai.dish = document.getElementById("aiDish")?.value ?? ai.dish;
     ai.kind = document.getElementById("aiKind")?.value || ai.kind;
     ai.chat.push({ role: "user", text });
@@ -312,7 +313,7 @@ window.createFitNutrition = function ({
         return list.length ? `<h4 class="sub-title">${escape(k)}</h4>${list.map(row).join("")}` : "";
       })
       .join("");
-    return `<article><div class="card-head"><div><div class="eyebrow">REGISTRO DEL DÍA</div><h3>${escape(dt || "Selecciona el inicio")}</h3></div><span class="pill">${meals.length} · ${fmt(kcal)} kcal</span></div><p>${kcal <= FitCore.goals().kcal ? "Restan " + fmt(FitCore.goals().kcal - kcal) + " de " + fmt(FitCore.goals().kcal) + " kcal" : "Sobre " + fmt(FitCore.goals().kcal) + " por " + fmt(kcal - FitCore.goals().kcal) + " kcal"}${d.closed ? " · ✓ Día completo" : ""}</p>${M.dailyHtml(d)}${renderMealEditor()}${mealUndo ? '<button data-undo-meal aria-label="Deshacer edición o duplicado">↶</button>' : ""}${groups || '<p class="subtle">Aún no hay comidas registradas este día.</p>'}${aiPanel()}<div class="btn-row"><button class="primary" data-ai-food>📷 Foto IA</button><button data-quick-food>+ Alimento</button><button data-food-tab="menus">+ Receta</button><button data-food-tab="week">Ver plan</button></div></article>`;
+    return `<article><div class="card-head"><div><div class="eyebrow">REGISTRO DEL DÍA</div><h3>${escape(dt || "Selecciona el inicio")}</h3></div><span class="pill">${meals.length} · ${fmt(kcal)} kcal</span></div><p>${kcal <= FitCore.goals().kcal ? "Restan " + fmt(FitCore.goals().kcal - kcal) + " de " + fmt(FitCore.goals().kcal) + " kcal" : "Sobre " + fmt(FitCore.goals().kcal) + " por " + fmt(kcal - FitCore.goals().kcal) + " kcal"}${d.closed ? " · ✓ Día completo" : ""}</p>${M.dailyHtml(d)}${renderMealEditor()}${mealUndo ? '<button data-undo-meal aria-label="Deshacer edición o duplicado">↶</button>' : ""}${groups || '<p class="subtle">Aún no hay comidas registradas este día.</p>'}${aiPanel()}<div class="btn-row"><button class="primary" data-ai-food>📷 Foto IA</button><button class="primary" data-ai-text>✍️ Escribir con IA</button><button data-quick-food>+ Alimento</button><button data-food-tab="menus">+ Receta</button><button data-food-tab="week">Ver plan</button></div></article>`;
   }
   root.addEventListener('click', e => {
     const b=e.target.closest('button'); if(!b)return;
@@ -762,9 +763,18 @@ window.createFitNutrition = function ({
       });
       return;
     }
+    // r132: registrar con IA a partir de una descripción, sin foto.
+    if (b.hasAttribute("data-ai-text")) {
+      if (!selectedDate()) { notify("Primero configura el inicio del programa en Perfil."); return; }
+      if (!window.FitCloud?.state?.().session) { notify("Para usar la IA, entra con tu cuenta en Perfil › Nube."); return; }
+      ai = { status: "compose", photo: null, chat: [], off: new Set(), kind: defaultKind() };
+      rerender();
+      document.getElementById("aiPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("aiMsg")?.focus({ preventScroll: true });
+      return;
+    }
     if (b.hasAttribute("data-ai-cancel")) { ai = null; rerender(); return; }
     if (b.hasAttribute("data-ai-retry") && ai) {
-      if (!ai.photo) { ai = null; rerender(); return; }
       if (ai.chat.at(-1)?.role === "user") aiRun(); else { ai.status = ai.chat.length ? "ready" : "compose"; rerender(); }
       return;
     }
@@ -772,14 +782,14 @@ window.createFitNutrition = function ({
       const res = aiLast(), on = res.items.filter((_, n) => !ai.off.has(n));
       if (!on.length) return;
       const kind = document.getElementById("aiKind")?.value || defaultKind(),
-        name = (document.getElementById("aiDish")?.value || res.dish || "Comida (foto)").trim().slice(0, 80) || "Comida (foto)",
+        name = (document.getElementById("aiDish")?.value || res.dish || "Comida").trim().slice(0, 80) || "Comida",
         r1 = (v) => Math.round(v * 10) / 10,
         t = aiTotals(on),
         mac = (x) => ({ protein: r1(x.protein), carbs: r1(x.carbs), fat: r1(x.fat), fiber: r1(x.fiber) }),
         d = daily();
       if (!kinds.includes(kind) || t.kcal > 20000) return;
       d.meals = d.meals || [];
-      d.meals.push({ id: stamp(), name: name + " 📷", kind, kcal: Math.round(t.kcal), macros: mac(t), source: "ia",
+      d.meals.push({ id: stamp(), name: name + (ai.photo ? " 📷" : " ✍️"), kind, kcal: Math.round(t.kcal), macros: mac(t), source: "ia",
         items: on.map((i) => ({ name: i.name, qty: i.grams, unit: "g", kcal: Math.round(i.kcal), macros: mac(i) })) });
       d.closed = false;
       ai = null;
