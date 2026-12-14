@@ -31,11 +31,11 @@
   const analyze = async (dataUrl, messages = []) => {
     if (!g.FitCloud?.token) throw Error("Falta el módulo de nube");
     let token;
-    try { token = await g.FitCloud.token(); } catch { throw Object.assign(Error("Para usar la foto con IA, entra con tu cuenta en Perfil › Nube."), { noSession: true }); }
+    try { token = await g.FitCloud.token(); } catch { throw Object.assign(Error("Para usar la IA, entra con tu cuenta en Perfil › Nube."), { noSession: true }); }
     const r = await fetch(FN, {
       method: "POST",
       headers: { Authorization: "Bearer " + token, apikey: KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({ image: dataUrl, mediaType: "image/jpeg", messages }),
+      body: JSON.stringify({ image: dataUrl || "", mediaType: "image/jpeg", messages }), // r132: sin foto = solo texto
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(j.error || j.message || "Error " + r.status);

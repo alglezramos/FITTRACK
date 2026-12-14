@@ -1,3 +1,8 @@
+# EVÓ r132 · Comida con IA por texto
+
+- **✍️ Escribir con IA** (Comida › Registro del día, junto a 📷 Foto IA): describes lo que comiste («4 salchichas con chile dulce y cebolla, 150 g de arroz…») y la IA estima cada componente con kcal y macros. Mismo flujo que la foto: corriges en el chat, eliges el tiempo de comida y registras (marcado ✍️).
+- La función `analizar-comida` acepta solo texto (sin imagen).
+
 # EVÓ r131 · Arreglo de «Meta inválida» y de la sincronización
 
 - **Causa:** las metas del año (r123) y los objetivos del ciclo (kcal, proteína, cardio) compartían `program.goals`. Al abrir Metas se pisaban, la app rechazaba los datos en la siguiente apertura y dejaba de guardar y sincronizar.
