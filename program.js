@@ -199,6 +199,23 @@ const whoopExtra = (w) => {
   };
   // r126: cambios que llegan de fuera (Whoop automático) se aplican sobre la copia en memoria de la app,
   // así ningún guardado posterior los pisa. fn devuelve cuántos cambios hizo; si hubo, se guarda y se repinta.
+  // r134: navegación para el botón «+» (quick-add.js): cambia de pestaña y, ya pintada, salta o abre algo.
+  window.fitGo = (view, { jump, focus, click } = {}) => {
+    if (!C.validDate(program.start)) { program.view = "home"; persist(); show(); return; }
+    if (FitStore.isLocked()) return;
+    program.view = view;
+    if (view === "food") program.foodTab = "log";
+    if (view === "home" && date() !== today()) goDate(today());
+    persist();
+    show();
+    setTimeout(() => {
+      if (click) root.querySelector(click)?.click();
+      const el = jump && document.getElementById(jump);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const f = focus && el && el.querySelector(focus);
+      if (f) setTimeout(() => f.focus({ preventScroll: true }), 350);
+    }, 60);
+  };
   window.fitUpdateProgram = (fn) => {
     const n = fn(program);
     if (n && persist()) {
@@ -488,7 +505,11 @@ const whoopExtra = (w) => {
     items.push({ ok: !!d.closed, icon: "✅", name: "Cerrar día", info: d.closed ? "Día completo" : "Cuando tengas la comida y el Whoop final", act: 'data-jump="sec-quick" data-focus="closed"', btn: "Cerrar" });
     const doneN = items.filter((x) => x.ok).length;
     const todoCard = `<article class="dash-card todo-card"><div class="dash-head"><span>📋 Tu día</span><strong class="${doneN === items.length ? "good" : ""}">${doneN} de ${items.length} listos</strong></div>${bar(doneN, items.length)}<ul class="todo-list">${items.map((x) => `<li class="${x.ok ? "is-ok" : ""}"><span class="todo-check" aria-hidden="true">${x.ok ? "✓" : ""}</span><span class="todo-txt"><b>${x.icon} ${x.name}</b><small>${x.info}</small></span>${x.ok ? `<button type="button" class="todo-btn quiet" ${x.okAct || x.act}>${x.okBtn || "Ver"}</button>` : `<button type="button" class="todo-btn" ${x.act}>${x.btn}</button>`}<span class="sr-only">${x.ok ? "Hecho" : "Pendiente"}</span></li>`).join("")}</ul></article>`;
-    return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}${forecastCard()}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
+    // r134: «Cómo estás hoy» — Whoop del día y energía en un toque.
+    const wi = d.whoopInfo || {}, cd = (program.coachDays || {})[dt] || {}, en = cd.checkin ? Number(cd.energy) : 0, future = dt > today();
+    const num = (v, u = "") => (v == null || v === "" ? "—" : String(v).replace(".", ",") + u);
+    const feelCard = `<article class="dash-card feel-card" id="sec-feel"><div class="dash-head"><span>Cómo estás hoy</span><strong>${wi.final === false ? "Whoop en curso" : C.has(d.whoop) ? "Whoop" : "Sin datos del Whoop"}</strong></div><div class="feel-stats"><div><strong>${num(wi.recovery, " %")}</strong><span>Recuperación</span></div><div><strong>${num(wi.sleepH, " h")}</strong><span>Sueño</span></div><div><strong>${num(wi.strain)}</strong><span>Strain</span></div></div><div class="feel-energy" role="group" aria-label="Energía de 1 a 5"><span class="tiny subtle">Energía</span>${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="feel-chip${n === en ? " on" : ""}" data-energy-quick="${n}" aria-pressed="${n === en}" aria-label="Energía ${n} de 5" ${future ? "disabled" : ""}>${n}</button>`).join("")}<span class="tiny subtle">1 muy baja · 5 excelente</span></div>${cd.checkin && cd.pain && cd.pain !== "none" ? `<p class="tiny subtle">Molestia registrada: ${escape(cd.pain === "other" ? cd.painOther || "otra zona" : { shoulder: "hombro", knee: "rodilla", back: "espalda", neck: "cuello", leg: "pierna" }[cd.pain] || cd.pain)}</p>` : ""}<button type="button" class="quiet tiny" data-jump="sec-checkin">${cd.checkin ? "Cambiar molestias" : "Registrar molestias"}</button></article>`;
+    return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${feelCard}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}${forecastCard()}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
   }
   insights = window.createFitPanel({ getProgram: () => program, week, today, escape, weightOn, bar, kcalTarget });
   explorer = window.createProgressExplorer({getProgram:()=>program,getStrength:()=>state,week,today,weightOn,escape,root,rerender:show,challenges,weekReview,weightEditor:weight,
@@ -697,6 +718,18 @@ const whoopExtra = (w) => {
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
       const f = b.dataset.focus && el && el.querySelector(`[name="${b.dataset.focus}"],[data-weight-metric]`);
       if (f) setTimeout(() => f.focus({ preventScroll: true }), 350);
+      return;
+    }
+    // r134: energía en un toque (mismo registro que «¿Cómo te sientes hoy?»).
+    if (b.dataset.energyQuick) {
+      const dt = date(), n = Number(b.dataset.energyQuick);
+      if (!dt || dt > today() || !(n >= 1 && n <= 5)) return;
+      program.coachDays ??= {};
+      const row = (program.coachDays[dt] ??= {});
+      Object.assign(row, { checkin: true, energy: n, pain: row.pain || "none" });
+      persist();
+      show();
+      window.EvoInteraction?.toast?.("Energía " + n + " de 5 guardada");
       return;
     }
     if (b.hasAttribute("data-go-today")) {

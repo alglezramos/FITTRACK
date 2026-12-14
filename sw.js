@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r133-ia-unificado";
+const CACHE = "fittrack-r134-hoy-rapido";
 const FILES = [
   "./",
   "./index.html",
@@ -39,6 +39,7 @@ const FILES = [
   "./quick-meals.js",
   "./forecast.js",
   "./ai-food.js",
+  "./quick-add.js",
   "./assets/peso_muerto_kettlebell.jpg",
   "./assets/remo_kettlebell.jpg",
   "./assets/curl_ez_scott.jpg",
