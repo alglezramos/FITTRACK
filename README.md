@@ -1,3 +1,8 @@
+# EVÓ r134 · Botón «+» y «Cómo estás hoy»
+
+- **Botón «+»** fijo en Hoy, Entreno, Nutrición, Metas y Progreso: comida con IA, alimento, peso, entreno, cardio o judo, energía y molestias. Lleva a la pestaña y abre o enfoca lo que hay que llenar.
+- **Cómo estás hoy** (arriba en Hoy): recuperación, sueño y strain del Whoop, y energía de 1 a 5 en un toque (mismo registro que «¿Cómo te sientes hoy?», conserva la molestia).
+
 # EVÓ r133 · Un solo botón: Registrar con IA
 
 - **✨ Registrar con IA** reemplaza a «📷 Foto IA» y «✍️ Escribir con IA». En el panel puedes subir o tomar una foto, describir la comida o ambas cosas; hace falta al menos una. La foto se puede cambiar o quitar antes de analizar.

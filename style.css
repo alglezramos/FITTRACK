@@ -3669,3 +3669,23 @@ body.train-open { overflow: hidden; }
 #dailyForm .whoop-ro span { color: var(--muted); font-size: 13px; }
 #dailyForm .whoop-ro strong { font-size: 22px; font-variant-numeric: tabular-nums; }
 #dailyForm .whoop-ro-note { grid-column: 1 / -1; margin: 0; }
+
+/* r134 · Botón «+» y «Cómo estás hoy» */
+.evo-fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;width:58px;height:58px;border-radius:18px;border:0;background:#FFE600;color:#0b0d12;font-size:32px;line-height:1;font-weight:500;box-shadow:0 10px 24px -8px #000a;cursor:pointer}
+.evo-fab[hidden]{display:none}
+@media (min-width:900px){.evo-fab{bottom:28px}}
+.evo-quick{position:fixed;inset:0;z-index:900;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+.evo-quick[hidden]{display:none}
+.evo-quick-panel{width:min(520px,100%);background:#11141b;color:#f4f7fc;border:1px solid #262b36;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.evo-quick-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:18px}
+.evo-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.evo-quick-grid button{min-height:78px;display:grid;place-items:center;gap:2px;border-radius:14px;border:1px solid #2a303c;background:#171b23;color:#f4f7fc;font-weight:600;font-size:13px;padding:8px 4px}
+.evo-quick-grid button span{font-size:24px}
+.feel-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.feel-stats div{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
+.feel-stats strong{display:block;font-size:22px}
+.feel-stats span{font-size:12px;opacity:.7}
+.feel-energy{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.feel-energy .tiny{flex-basis:100%}
+.feel-chip{min-width:44px;min-height:44px;border-radius:12px;border:1px solid #2a303c;background:transparent;color:inherit;font-weight:700;font-size:16px}
+.feel-chip.on{background:#FFE600;color:#0b0d12;border-color:#FFE600}
