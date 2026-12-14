@@ -336,6 +336,45 @@ const whoopExtra = (w) => {
   }
   const weighKey = (d) =>
     ({ 1: "weight1", 2: "weight4", 3: "weight2", 4: "weight5", 5: "weight3" })[new Date(d + "T12:00:00Z").getUTCDay()] || null;
+  // Apple Salud solo entrega al programa las pesadas que el usuario confirma.
+  // El ZIP, las fuentes y las demás mediciones permanecen fuera de la sincronización.
+  const healthDialog = document.getElementById("healthDialog");
+  const healthView = document.getElementById("healthView");
+  document.getElementById("openHealth")?.addEventListener("click", () => {
+    if (!healthView.hasAttribute("src")) healthView.src = "apple-health.html";
+    healthDialog.showModal();
+  });
+  document.getElementById("closeHealth")?.addEventListener("click", () => healthDialog.close());
+  healthDialog?.addEventListener("close", () => healthView.removeAttribute("src"));
+
+  window.fitAppleWeights = (rows) => {
+    if (!healthDialog?.open || FitStore.isLocked()) return "El programa está bloqueado.";
+    if (!C.validDate(program.start)) return "Configurá el inicio del programa antes de copiar pesos.";
+    const previous = program.weeks;
+    const next = { ...previous };
+    const changes = [];
+    const now = today();
+    // Recibimos las lecturas ordenadas de la más antigua a la más reciente.
+    for (const { day, kg } of rows) {
+      const pos = FitCalendar.position(program.start, day);
+      if (!pos || day > now || !Number.isFinite(kg) || kg < 20 || kg > 400) continue;
+      const key = weighKey(day);
+      if (!key || C.has(next[pos.week]?.[key])) continue;
+      const value = Math.round(kg * 10) / 10;
+      next[pos.week] = { ...next[pos.week], [key]: value };
+      changes.push(day + " · " + value + " kg");
+    }
+    if (!changes.length) return "No hay pesajes nuevos para el programa activo de lunes a viernes.";
+    const sample = changes.slice(0, 5).join("\n") + (changes.length > 5 ? "\n…" : "");
+    if (!confirm("¿Copiar " + changes.length + " pesajes a EVÓ? Se incluirán en las copias y en la sincronización si está activa.\n\n" + sample)) return "No se copiaron pesos.";
+    program.weeks = next;
+    if (!persist()) {
+      program.weeks = previous;
+      return "No se guardaron los cambios. Revisá el espacio y el estado de EVÓ.";
+    }
+    show();
+    return "Pesajes añadidos al programa: " + changes.length + ".";
+  };
   function route(upTo) {
     /* déficit acumulado (días con Whoop) frente a la ruta de la meta */ let n = 0,
       def = 0;

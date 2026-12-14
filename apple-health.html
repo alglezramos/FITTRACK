@@ -1,0 +1,145 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>EVÓ · Apple Salud</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0b0d12;color:#f6f6f3;font:16px/1.5 system-ui;max-width:850px;padding:26px 5% 60px}header,section,footer{margin:0 0 20px}header,.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}strong{font-size:26px;font-style:italic;letter-spacing:-2px}b,strong,summary{color:#ffe600}h1{font-size:clamp(30px,6vw,48px);letter-spacing:-.05em;line-height:1.1;margin:0 0 10px}p,small,footer{color:#b8c2be}section{background:#161a22;border:1px solid #343936;border-radius:20px;padding:20px}h2{font-size:19px;margin:0 0 12px}button,select,input[type=date]{padding:12px;border:none;border-radius:11px;background:#343b39;color:white;font:inherit;max-width:100%;cursor:pointer}button{font-weight:650;font-size:15px}.go{background:#ffe600;color:#181c19}button:disabled{opacity:.45}input{accent-color:#ffe600}input[type=checkbox]{width:19px;height:19px;vertical-align:middle}label{display:block}#sources label{overflow-wrap:anywhere;padding:5px}#status{color:#ffe600}summary{cursor:pointer}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 4px;text-align:left;border-bottom:1px solid #373b39}td:last-child,th:last-child{text-align:right}td{overflow-wrap:anywhere}#history{max-height:360px;overflow:auto}details{margin:14px 0}footer{font-size:13px}hr{border:0;border-top:1px solid #343936;margin:18px 0}
+</style>
+
+<h1>Tu composición corporal</h1>
+<p>Importá mediciones de Apple Salud. El archivo se lee en este navegador. Solo los pesos que decidas copiar a EVÓ podrán sincronizarse.</p>
+<section><h2><b>01</b> &nbsp; Abrí tu exportación</h2>
+<details><summary>Cómo conseguir el ZIP desde el iPhone</summary><p>En Salud, tocá tu foto de perfil y elegí «Exportar todos los datos de salud». Guardá el ZIP en Archivos. Si lo pasás a tu computadora, usá una transferencia privada. También podés abrir el XML principal descomprimido.</p></details>
+<div class="row"><button class="go" id="openFile">Elegir ZIP o XML</button><button id="demo">Ver ejemplo ficticio</button></div>
+<input hidden type="file" id="file" accept=".xml,.zip"><div id="status" role="status"></div>
+<small>Se leen peso, grasa corporal, masa magra, IMC y cintura. Se omiten las demás categorías.</small></section>
+<section id="review" hidden><h2><b>02</b> &nbsp; Revisá las mediciones</h2>
+<div id="sources"></div><hr>
+<div class="row"><label>Desde<br><input type="date" id="start"></label><label>Hasta<br><input type="date" id="end"></label></div>
+<p id="count"></p><div id="preview"></div>
+<details><summary>Ver registros seleccionados</summary><div id="list" style="max-height:300px;overflow:auto"></div></details>
+<p>Se conserva la fecha local de cada medición. Dos fuentes distintas pueden registrar el mismo pesaje. Elegí una para evitar contarlo dos veces.</p>
+<div class="row"><button id="save" class="go">Guardar en este navegador</button><button id="download">Descargar selección</button></div></section>
+<section><h2>Historial local</h2><p id="total"></p><div id="transfer" hidden>
+<p>Podés completar los pesos que faltan de lunes a viernes en tu programa activo. Se usa la primera medición válida del día de la fuente que elijás. Tus registros actuales se conservan.</p>
+<label>Origen del peso<br><select id="origin"></select></label><br>
+<button id="copyWeight" class="go">Copiar pesos al programa</button>
+<p role="status" id="result"></p><hr></div>
+<div id="history"></div><br><div class="row"><button id="exportAll">Descargar historial JSON</button><button id="clear">Borrar historial local</button></div></section>
+<footer>EVÓ Health · El historial de Salud se guarda aparte de la copia de EVÓ. Los datos guardados quedan en este perfil del navegador y pueden perderse al borrar sus datos o cambiar de dispositivo. Usá un equipo privado. El JSON contiene datos personales sin cifrar y no es una copia de restauración de FITTRACK.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), say=s=>$('status').textContent=s;
+const types={BodyMass:['Peso','kg'],BodyFatPercentage:['Grasa corporal','%'],LeanBodyMass:['Masa magra','kg'],BodyMassIndex:['IMC',''],WaistCircumference:['Cintura','cm']};
+let db,stored=[],pending=[],chosen=[],demoMode=false;
+const key=r=>JSON.stringify([r.type,r.date,r.source,r.value]);
+const busy=b=>['openFile','demo','clear'].forEach(id=>$(id).disabled=b);
+function table(parent,cols,rows){
+ const t=document.createElement('table');
+ for(const row of [cols,...rows]){let tr=t.insertRow();for(const c of row){let cell=document.createElement(row===cols?'th':'td');cell.textContent=c;tr.append(cell)}}
+ $(parent).replaceChildren(t)
+}
+function historyView(id,arr){
+ const root=$(id);let n=0;
+ function render(){n+=100;table(id,['Fecha y hora','Medida','Origen','Valor'],arr.slice(0,n).map(r=>[r.date.slice(0,16),types[r.type][0],r.source,r.value+' '+r.unit]));
+ if(arr.length>n){let btn=document.createElement('button');btn.textContent='Ver 100 más';btn.onclick=render;root.append(btn)}}
+ if(arr.length)render();else root.replaceChildren()
+}
+$('copyWeight').onclick=()=>{
+ const rows=stored.filter(r=>r.type==='BodyMass' && r.source===$('origin').value)
+   .map(r=>({day:r.date.slice(0,10),kg:r.value})).reverse();
+ $('result').textContent=parent.fitAppleWeights(rows);
+};
+function refresh(){
+ const options=[...new Set(stored.filter(r=>r.type==='BodyMass').map(r=>r.source))];
+ const old=$('origin').value;
+ $('origin').replaceChildren(...options.map(name=>new Option(name,name)));
+ if(options.includes(old))$('origin').value=old;
+ $('transfer').hidden=!(options.length && parent!==window && typeof parent.fitAppleWeights==='function');
+ $('result').textContent='';
+ stored.sort((a,b)=>b.date.localeCompare(a.date));$('total').textContent=stored.length?stored.length+' mediciones guardadas.':'Todavía no hay mediciones guardadas.';
+ historyView('history',stored);$('exportAll').disabled=$('clear').disabled=!stored.length;
+}
+function storage(action,rows=[]){
+ return new Promise((ok,fail)=>{
+ let tx=db.transaction('records',action==='read'?'readonly':'readwrite'),s=tx.objectStore('records');
+ if(action==='clear')s.clear();if(action==='save')for(const r of rows)s.put(r,key(r));
+ const q=s.getAll();tx.oncomplete=()=>{stored=q.result;refresh();ok()};tx.onabort=()=>fail(Error('No se pudo acceder al historial. Descargá la selección.'))
+ })
+}
+refresh();
+try{const req=indexedDB.open('fittrack.apple-health.v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('records');req.onsuccess=async()=>{db=req.result;await storage('read');if(pending.length)preview()};req.onerror=()=>say('Sin almacenamiento local. Podés descargar la selección.')}catch{say('Sin almacenamiento local. Podés descargar la selección.')}
+function download(rows){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'evo-health-1',records:rows},null,2)],{type:'application/json'}));a.download='EVO-Salud-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('exportAll').onclick=()=>download(stored);$('download').onclick=()=>download(chosen);
+$('clear').onclick=async()=>{if(confirm('¿Borrar el historial de Salud de este dispositivo? Se conservarán los pesos ya copiados al programa.'))try{await storage('clear');if(pending.length)preview();say('Historial local borrado.')}catch(e){say(e.message)}};
+$('save').onclick=async()=>{if(!db||demoMode||!chosen.length)return;$('save').disabled=true;busy(true);try{await storage('save',chosen);say('Mediciones guardadas. Revisá el historial local de abajo.');$('review').hidden=true;pending=chosen=[]}catch(e){say(e.message)}finally{busy(false);refresh()}};
+function preview(){
+ let sources=new Set([...$('sources').querySelectorAll('input:checked')].map(i=>i.value)),a=$('start').value,b=$('end').value,seen=new Set(stored.map(key)),dup=0;
+ chosen=pending.filter(r=>{let d=r.date.slice(0,10);if(!sources.has(r.source)||a&&d<a||b&&d>b)return false;let k=key(r);if(seen.has(k)){dup++;return false}seen.add(k);return true});
+ $('count').textContent=chosen.length+' nuevas · '+'Repetidas omitidas: '+dup;
+ let rows=[];for(const [type,[name,unit]] of Object.entries(types)){let data=chosen.filter(r=>r.type===type);if(data.length)rows.push([name,data.length,data[0].value+' '+unit])}
+ table('preview',['Medida','Registros','Último valor'],rows);historyView('list',chosen);
+ $('save').disabled=demoMode||!db||!chosen.length;$('download').disabled=demoMode||!chosen.length
+}
+$('start').onchange=$('end').onchange=preview;
+function review(){
+ pending.sort((a,b)=>b.date.localeCompare(a.date));$('sources').replaceChildren();
+ for(const src of new Set(pending.map(r=>r.source))){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=src;i.checked=true;i.onchange=preview;l.append(i,' '+src);$('sources').append(l)}
+ $('start').value=pending.at(-1).date.slice(0,10);$('end').value=pending[0].date.slice(0,10);$('review').hidden=false;preview()
+}
+async function xmlStream(f){
+ const view=async(o,n)=>new DataView(await f.slice(o,o+n).arrayBuffer());
+ if(!/\.zip$/i.test(f.name))return [f.stream(),f.size];
+ const bad=()=>{throw Error('ZIP incompatible. Descomprimilo y elegí el XML principal de Salud.')};
+ let v=await view(Math.max(0,f.size-65557),65557),i=v.byteLength-22;
+ while(i>=0&&v.getUint32(i,true)!==0x06054b50)i--;if(i<0)bad();
+ let n=v.getUint16(i+10,true),offset=v.getUint32(i+16,true),size=v.getUint32(i+12,true);if(size>64000000||offset+size>f.size)bad();
+ v=await view(offset,size);let best;
+ for(let p=0,j=0;j<n;j++){
+ if(v.getUint32(p,true)!==0x02014b50)bad();
+ let len=v.getUint16(p+28,true),name=new TextDecoder().decode(new Uint8Array(v.buffer,p+46,len));
+ let e={method:v.getUint16(p+10,true),packed:v.getUint32(p+20,true),size:v.getUint32(p+24,true),pos:v.getUint32(p+42,true),crc:v.getUint32(p+16,true)};
+ if(/\.xml$/i.test(name)&&!/cda|__MACOSX/i.test(name)&&(!best||e.size>best.size))best=e;
+ p+=46+len+v.getUint16(p+30,true)+v.getUint16(p+32,true)
+ }
+ if(!best)bad();v=await view(best.pos,30);if(v.getUint32(0,true)!==0x04034b50)bad();
+ const begin=best.pos+30+v.getUint16(26,true)+v.getUint16(28,true);
+ if(begin+best.packed>f.size||best.size===4294967295)bad();
+ let stream=f.slice(begin,begin+best.packed).stream();
+ if(best.method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));else if(best.method!==0)bad();
+ return [stream,best.size,best.crc]
+}
+const crcTable=Uint32Array.from({length:256},(_,x)=>{for(let j=0;j<8;j++)x=x&1?0xedb88320^(x>>>1):x>>>1;return x>>>0});
+async function read(f){
+ $('review').hidden=true;pending=chosen=[];demoMode=false;busy(true);say('Leyendo en este dispositivo…');
+ try{
+ const [stream,size,expected]=await xmlStream(f),reader=stream.getReader(),decoder=new TextDecoder();
+ let buf='',bytes=0,skip=0,closed=false,last=0,crc=-1;
+ for(;;){
+ let {value,done}=await reader.read();if(done)break;
+ bytes+=value.length;if(bytes>size)throw Error('El tamaño del archivo no coincide.');
+ if(expected!==undefined)for(let i=0;i<value.length;i++)crc=crcTable[(crc^value[i])&255]^(crc>>>8);
+ buf+=decoder.decode(value,{stream:true});if(buf.includes('</HealthData>'))closed=true;
+ let cut=buf.lastIndexOf('>')+1;
+ for(let [tag] of buf.slice(0,cut).matchAll(/<Record\s[^>]*>/g)){
+ if(!tag.includes('HKQuantityTypeIdentifier'))continue;
+ const type=tag.match(/\btype="HKQuantityTypeIdentifier(BodyMass|BodyMassIndex|BodyFatPercentage|LeanBodyMass|WaistCircumference)"/)?.[1];if(!type)continue;
+ let attr=Object.fromEntries([...tag.matchAll(/(\w+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
+ const {startDate:date,unit:u,sourceName:src}=attr,unit=types[type][1];
+ let factor=unit==='kg'?({kg:1,lb:0.45359237,lbs:0.45359237,g:0.001,st:6.35029318})[u]:unit==='cm'?({cm:1,m:100,in:2.54})[u]:unit==='%'?(u==='%'?1:null):u==='count'||!u?1:null;
+ let val=Number(attr.value)*factor;
+ if(!attr.value||typeof factor!=='number'||!Number.isFinite(val)||val<=0||unit==='%'&&val>100||!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}$/.test(date)||!Number.isFinite(Date.parse(date.replace(' ','T').replace(/ ([-+]\d\d)(\d\d)$/, '$1:$2')))){skip++;continue}
+ pending.push({type,date,value:+val.toFixed(4),unit,source:(src||'Apple Salud').replaceAll('&amp;','&')})
+ }
+ buf=buf.slice(cut);if(buf.length>4000000)throw Error('XML no compatible.');
+ if(performance.now()-last>120){say('Leyendo… '+Math.floor(bytes/size*100)+' %');await new Promise(r=>setTimeout(r,0));last=performance.now()}
+ }
+ if(!closed||bytes!==size||expected!==undefined&&((crc^-1)>>>0)!==expected)throw Error('XML incompleto o dañado. Probá exportar otra vez.');
+ say((pending.length?'Lectura completa.':'No encontré mediciones corporales compatibles.')+' '+ 'Omitidos por formato o unidad: '+skip+'.');if(pending.length)review()
+ }catch(e){pending=[];say('No se pudo leer. '+(e instanceof TypeError||e instanceof RangeError?'Probá con el XML principal descomprimido.':e.message))}
+ finally{busy(false);refresh()}
+}
+$('openFile').onclick=()=>$('file').click();$('file').onchange=e=>{let f=e.target.files[0];if(f)read(f);e.target.value=''};
+$('demo').onclick=()=>{demoMode=true;pending=['BodyMass','BodyFatPercentage','LeanBodyMass'].map((type,i)=>({type,source:'Báscula de ejemplo',date:'2026-12-15 07:00:00 -0600',unit:types[type][1],value:[80,25,60][i]}));say('Ejemplo ficticio · Guardado y descarga desactivados.');review()}
+</script></html>
