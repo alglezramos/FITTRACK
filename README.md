@@ -1,3 +1,7 @@
+# EVÓ r133 · Un solo botón: Registrar con IA
+
+- **✨ Registrar con IA** reemplaza a «📷 Foto IA» y «✍️ Escribir con IA». En el panel puedes subir o tomar una foto, describir la comida o ambas cosas; hace falta al menos una. La foto se puede cambiar o quitar antes de analizar.
+
 # EVÓ r132 · Comida con IA por texto
 
 - **✍️ Escribir con IA** (Comida › Registro del día, junto a 📷 Foto IA): describes lo que comiste («4 salchichas con chile dulce y cebolla, 150 g de arroz…») y la IA estima cada componente con kcal y macros. Mismo flujo que la foto: corriges en el chat, eliges el tiempo de comida y registras (marcado ✍️).
