@@ -47,14 +47,14 @@ const HealthVault = (() => {
     const salt=crypto.getRandomValues(new Uint8Array(16));
     return {salt,key:await derive(password,salt),data:{profile:{background:'',surgeries:'',allergies:''},items:[]}};
   }
-  async function seal(vault,data) {
+  async function originalSeal(vault,data) {
     const bytes=encoder.encode(JSON.stringify(valid(data)));
     check(bytes.length<=limit,'Se superaron los 32 MB del expediente cifrado. Reducí los adjuntos antes de guardar.');
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:magic},vault.key,bytes);
     return new Blob([magic,vault.salt,iv,body],{type:'application/octet-stream'});
   }
-  async function open(file,secret) {
+  async function originalOpen(file,secret) {
     check(file && file.size<=limit+53 && file.size>=53,'Tamaño de copia no válido.');
     const bytes=new Uint8Array(await file.arrayBuffer());
     check(magic.every((v,i)=>bytes[i]===v),'Elegí una copia .evo de EVÓ Health.');
@@ -64,6 +64,78 @@ const HealthVault = (() => {
       const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:magic},key,bytes.subarray(37));
       return {key,salt,data:valid(JSON.parse(new TextDecoder().decode(plain)))};
     } catch { throw Error('Contraseña incorrecta o copia dañada. No se modificaron los datos.'); }
+  }
+  // V2: una clave aleatoria para los datos, protegida por tres accesos independientes.
+  const prefix=encoder.encode('EVO-MED-2');
+  const random=n=>crypto.getRandomValues(new Uint8Array(n));
+  const aes=bytes=>crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt']);
+  const abc='alba alma alto ancla arena arco arpa arte ave azul bahia barco base beso bola bosque brisa brote buho cafe caja calma campo canto capa casa cedro cielo cine cima claro cobre coco colina copa coral costa cruz dado dama delta dia disco eco elfo faro feria flor foco fondo frio fruta fuego gala gato globo gol gota hoja hielo isla jardin joya lago lana lapiz lata lava leche lima lobo luna luz madre mano mapa mar mesa miel mono monte nube ola oro oso pan papel pato paz perla pino playa pluma polvo prado puente puerto rama rayo red reina rio roca rosa ruta sal salto selva silla sol sombra sur taza tela tierra tigre torre tren uva valle vela verde vida viento villa vino vista voz viaje'.split(' ');
+  function phrase(){
+    check(abc.length>=128 && new Set(abc).size===abc.length);
+    return Array.from(random(24),n=>abc[n&127]).join(' ');
+  }
+  const normalize=s=>s.trim().toLowerCase().split(/\s+/).join(' ');
+  async function wrap(raw,secret,kind){
+    const salt=random(16),iv=random(12),key=await derive(secret,salt);
+    const box=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(kind)},key,raw);
+    return {salt:b64(salt),iv:b64(iv),box:b64(new Uint8Array(box))};
+  }
+  async function unwrap(header,secret,kind){
+    const slot=header[kind];
+    const key=await derive(kind==='words'?normalize(secret):secret,un64(slot.salt));
+    return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(slot.iv),additionalData:encoder.encode(kind)},key,un64(slot.box)));
+  }
+  async function enroll(data,password,factor,words){
+    check(/^[a-f0-9]{64}$/.test(factor) && words.split(' ').length===24);
+    const raw=random(32);
+    try{
+      const header={pass:await wrap(raw,password,'pass'),mail:await wrap(raw,factor,'mail'),words:await wrap(raw,words,'words')};
+      return {key:await aes(raw),header,data};
+    }finally{raw.fill(0)}
+  }
+  async function replacePassword(v,secret,kind,password){
+    if(!v.header){
+      check(kind==='pass');
+      return {...await create(password),data:v.data};
+    }
+    const raw=await unwrap(v.header,secret,kind);
+    try{return {...v,header:{...v.header,pass:await wrap(raw,password,'pass')}}}
+    finally{raw.fill(0)}
+  }
+  async function enabled(file){
+    if(!file)return false;
+    const head=new Uint8Array(await file.slice(0,9).arrayBuffer());
+    return prefix.every((c,i)=>head[i]===c);
+  }
+  async function seal(vault,data){
+    if(!vault.header)return originalSeal(vault,data);
+    const plain=encoder.encode(JSON.stringify(valid(data)));
+    check(plain.length<=limit,'No hay espacio suficiente en el expediente.');
+    const meta=encoder.encode(JSON.stringify(vault.header));
+    const len=new Uint8Array([meta.length>>8,meta.length&255]);
+    const aad=new Uint8Array([...prefix,...len,...meta]),iv=random(12);
+    const body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},vault.key,plain);
+    return new Blob([aad,iv,body],{type:'application/octet-stream'});
+  }
+  async function open(file,secret,kind='pass'){
+    check(['pass','mail','words'].includes(kind));
+    if(!await enabled(file)){
+      check(kind==='pass','Este expediente o copia todavía no tiene recuperación activada. Usá su contraseña original.');
+      return originalOpen(file,secret);
+    }
+    check(file.size<=limit+2087,'Tamaño de copia incorrecto.');
+    try{
+      const bytes=new Uint8Array(await file.arrayBuffer()),end=11+bytes[9]*256+bytes[10];
+      check(end<=2059 && bytes.length>end+28);
+      const header=JSON.parse(new TextDecoder().decode(bytes.subarray(11,end)));
+      let key=secret;
+      if(typeof secret==='string'){
+        const raw=await unwrap(header,secret,kind);
+        try{key=await aes(raw)}finally{raw.fill(0)}
+      }
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(end,end+12),additionalData:bytes.subarray(0,end)},key,bytes.subarray(end+12));
+      return {key,header,data:valid(JSON.parse(new TextDecoder().decode(plain)))};
+    }catch{throw Error('Los datos de acceso no coinciden o la copia está dañada. No se realizó ningún cambio.')}
   }
   function groups(items) {
     const map=new Map();
@@ -83,5 +155,5 @@ const HealthVault = (() => {
     }
     return rows;
   }
-  return {types,un64,attach,create,open,seal,groups,lines,check};
+  return {phrase,enroll,replacePassword,enabled,types,un64,attach,create,open,seal,groups,lines,check};
 })();
