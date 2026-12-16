@@ -1,3 +1,13 @@
+# EVÓ r137 · Expediente médico local
+
+Abrí **Perfil → 9 · EVÓ Health → Abrir expediente**. Creá una contraseña exclusiva de al menos 12 caracteres. Conservá esa contraseña separada de la copia. No hay recuperación de contraseña.
+
+- En **+ Registro** se pueden adjuntar PDF, JPG o PNG (12 MB por archivo, aproximadamente 24 MB de adjuntos en total). En **Historial** podés filtrar, editar, descargar originales y eliminar registros.
+- En **Laboratorio** se pueden cargar valores manualmente o leer líneas como «Glucosa 92 mg/dL». El asistente opcional usa LanguageModel del navegador si admite entradas locales. Para PDF, pegar texto. Para fotos, elegir una sola imagen compatible. Revisar las unidades y decimales con el original. Los gráficos separan unidades y parámetros. No hay interpretación clínica.
+- Usá **Copia cifrada del expediente** tras cada cambio. Guardá el archivo .evo en un lugar privado, verificá la copia y conservá los originales. Para restaurar, entrar desde un perfil de navegador vacío, seleccionar la copia e introducir la contraseña original. Eliminar un registro no elimina las copias previas.
+- Un expediente local por perfil de navegador y origen. IndexedDB separado de FitStore, sin incluirlo en la nube ni en el JSON habitual. Puede perderse al limpiar datos o desinstalar la PWA. El cifrado protege el almacenamiento con AES-GCM y PBKDF2, no un dispositivo comprometido o una sesión abierta. Bloqueo a los cinco minutos. No usar como único archivo de documentos.
+- Pruebas de formato, cifrado e integridad con Node 22 o superior mediante `node tests/salud.cjs`.
+
 # EVÓ r135 · Etiquetas del «+»
 
 - En el botón «+», «Entreno» pasa a «Fuerza» y «Cardio o judo» a «Cardio».
