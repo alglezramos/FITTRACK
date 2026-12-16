@@ -1,5 +1,5 @@
-// r126 · Whoop: conexión (Perfil › 7 · Whoop) e importación automática del gasto diario.
-// - Necesita la sesión de la nube (Perfil › 6 · Nube). Los tokens del Whoop quedan en el servidor, nunca en el navegador.
+// r126 · Whoop: conexión (Perfil › WHOOP) e importación automática del gasto diario.
+// - Necesita la sesión de la nube (Perfil › Respaldo y sincronización). Los tokens del Whoop quedan en el servidor, nunca en el navegador.
 // - Al abrir la app (y como máximo cada 30 min) trae los últimos 7 días: kcal → «Whoop kcal» del día, pasos → «Pasos»,
 //   y además strain, recuperación, VFC, pulso en reposo y sueño (diary[fecha].whoopInfo).
 // - r130: kcal y pasos no se editan a mano; el valor del Whoop siempre manda.
@@ -89,7 +89,7 @@
     if (!el) return;
     const s = st();
     const m = msg.text ? `<p class="tiny cloud-status ${msg.kind}" role="status">${esc(msg.text)}</p>` : "";
-    if (!hasSession()) { el.innerHTML = `<p class="pf-lead">Primero entra con tu cuenta en <b>6 · Nube</b>; luego conecta el Whoop aquí.</p>${m}`; return; }
+    if (!hasSession()) { el.innerHTML = `<p class="pf-lead">Primero entra con tu cuenta en <b>Respaldo y sincronización</b>; luego conecta el Whoop aquí.</p>${m}`; return; }
     el.innerHTML = s.connected
       ? `<p class="pf-lead">✓ Whoop conectado. El gasto y los pasos del día se cargan solos al abrir la app (máximo cada 15 min), con strain, recuperación y sueño.</p>
          <p class="tiny">Última importación: ${when(s.lastImport)}</p>${m}

@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r138-recuperacion";
+const CACHE = "fittrack-r139-perfil";
 const FILES = [
   "./",
   "./index.html",
@@ -39,6 +39,8 @@ const FILES = [
   "./weight.js",
   "./panel.js",
   "./settings.js",
+  "./perfil.js",
+  "./perfil.css",
   "./cloud.js",
   "./whoop.js",
   "./quick-meals.js",
@@ -161,6 +163,7 @@ async function catalogPhoto(request) {
 }
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  if (url.pathname.endsWith("/salud.html") && url.search) return;
   if (event.request.method === "GET" && url.hostname === PHOTO_HOST) {
     event.respondWith(catalogPhoto(event.request));
     return;

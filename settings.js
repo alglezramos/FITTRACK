@@ -115,6 +115,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
     const pr = getProgram().profile || {};
     const opt = (v, label, cur) => `<option value="${v}" ${String(cur ?? "") === String(v) ? "selected" : ""}>${label}</option>`;
     return `<label>Nombre<input data-profile="name" maxlength="80" value="${escape(pr.name || "")}" placeholder="Tu nombre"></label>
+      <label>Tipo de atleta<input data-profile="athlete" maxlength="48" value="${escape(pr.athlete || "")}" placeholder="Atleta híbrido"></label>
       <label>Sexo<select data-profile="sex">${opt("", "—", pr.sex)}${opt("M", "Hombre", pr.sex)}${opt("F", "Mujer", pr.sex)}</select></label>
       <label>Fecha de nacimiento<input data-profile="birth" type="date" value="${escape(pr.birth || "")}"></label>
       <label>Estatura (cm)<input data-profile="height" type="number" inputmode="decimal" min="100" max="250" step="1" value="${escape(pr.height ?? "")}"></label>
@@ -166,6 +167,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
       wpf = $("weekPlanFields"),
       hero = $("profileHero");
     if (hero) hero.innerHTML = heroHtml();
+    window.EvoProfile?.render(getProgram(), today());
     if (pf) pf.innerHTML = profileHtml();
     if (sm) sm.innerHTML = summaryHtml();
     if (wpf) wpf.innerHTML = weekPlanHtml();
