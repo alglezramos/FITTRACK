@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r146-rutinas-ia";
+const CACHE = "fittrack-r147-editor";
 const FILES = [
   "./",
   "./index.html",
