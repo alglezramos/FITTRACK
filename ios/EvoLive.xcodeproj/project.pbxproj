@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+00000000000000000000000A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Evo.swift; sourceTree = "<group>"; };
+000000000000000000000014 = { isa = PBXBuildFile; fileRef = 00000000000000000000000A; };
+00000000000000000000000B = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Monitor.swift; sourceTree = "<group>"; };
+000000000000000000000015 = { isa = PBXBuildFile; fileRef = 00000000000000000000000B; };
+00000000000000000000000C = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zone.swift; sourceTree = "<group>"; };
+000000000000000000000016 = { isa = PBXBuildFile; fileRef = 00000000000000000000000C; };
+000000000000000000000004 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = EvoLive.app; sourceTree = BUILT_PRODUCTS_DIR; };
+000000000000000000000005 = { isa = PBXGroup; children = (000000000000000000000004); name = Products; sourceTree = "<group>"; };
+000000000000000000000006 = { isa = PBXGroup; children = (00000000000000000000000A,00000000000000000000000B,00000000000000000000000C,000000000000000000000005); sourceTree = "<group>"; };
+00000000000000000000001E = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000014,000000000000000000000015,000000000000000000000016); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000001F = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000020 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+000000000000000000000028 = { isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+000000000000000000000029 = { isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+00000000000000000000002A = { isa = XCConfigurationList; buildConfigurations = (000000000000000000000028,000000000000000000000029); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+000000000000000000000032 = { isa = XCBuildConfiguration; name = Debug; buildSettings = { INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.evo.training.personal; PRODUCT_NAME = EvoLive; CODE_SIGN_STYLE = Automatic; TARGETED_DEVICE_FAMILY = 1; }; };
+000000000000000000000033 = { isa = XCBuildConfiguration; name = Release; buildSettings = { INFOPLIST_FILE = Info.plist; PRODUCT_BUNDLE_IDENTIFIER = com.evo.training.personal; PRODUCT_NAME = EvoLive; CODE_SIGN_STYLE = Automatic; TARGETED_DEVICE_FAMILY = 1; }; };
+000000000000000000000034 = { isa = XCConfigurationList; buildConfigurations = (000000000000000000000032,000000000000000000000033); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+000000000000000000000002 = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000034; buildPhases = (00000000000000000000001E,00000000000000000000001F,000000000000000000000020); buildRules = (); dependencies = (); name = EvoLive; productName = EvoLive; productReference = 000000000000000000000004; productType = "com.apple.product-type.application"; };
+000000000000000000000001 = { isa = PBXProject; buildConfigurationList = 00000000000000000000002A; compatibilityVersion = "Xcode 14.0"; developmentRegion = es; knownRegions = (es,Base); mainGroup = 000000000000000000000006; productRefGroup = 000000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000002); };
+}; rootObject = 000000000000000000000001; }
