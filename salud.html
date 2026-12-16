@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Expediente médico · EVÓ Health</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0b0d12;color:#f6f8fe;max-width:820px;padding:24px 16px 80px;font:16px/1.5 system-ui}header,.row,nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}header{padding:0 0 18px;border-bottom:1px solid #303747}a,summary,b,.brand{color:#ffe600}.brand{font-weight:900;font-style:italic;letter-spacing:-1px;font-size:21px}small,p,footer{color:#b1bdcf;font-size:14px}h1{letter-spacing:-1.4px;font-size:32px;line-height:1.1;margin:24px 0 10px}h2{margin:0 0 12px;font-size:21px}h3{margin:0 0 4px;font-size:17px}section,article,details{padding:18px;border:1px solid #2c3340;border-radius:18px;background:#141820;margin:14px 0;overflow-wrap:anywhere}summary{font-weight:650;cursor:pointer}details details{padding:10px}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #38404f;background:#0d1119;border-radius:11px;padding:11px;min-width:0;max-width:100%;color-scheme:dark}button{font-size:14px;background:#252d3b;cursor:pointer;font-weight:650;min-height:43px}button:disabled{opacity:.48}.main,button[aria-pressed=true]{background:#ffe600;color:#11151e;border-color:#ffe600}.danger{color:#ffb7b0}input,textarea,select{display:block;width:100%;margin-top:5px}label{display:block;font-size:14px;font-weight:600;margin:12px 0;min-width:0}label :is(input,textarea,select){font-weight:400;font-size:16px}input[type=checkbox]{width:20px;display:inline;height:20px;vertical-align:middle}textarea{min-height:86px;resize:vertical}nav{justify-content:flex-start;margin-top:16px}nav button{flex:1;padding:10px 6px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:0 12px}fieldset{border:1px solid #3c4351;border-radius:12px;margin:12px 0;min-width:0}#msg{position:sticky;top:5px;z-index:3;background:#293342;border-radius:10px}#msg:not(:empty){padding:12px}#msg.error{background:#53252b}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:10px 3px;border-bottom:1px solid #363c48;overflow-wrap:anywhere}svg{width:100%}img{width:100%;max-height:58vh;object-fit:contain}article p{white-space:pre-wrap}footer{margin-top:28px}button:focus-visible,a:focus-visible{outline:3px solid #6ce2dc}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a href="./index.html">‹ Volver a EVÓ</a><span class="brand">EVÓ HEALTH</span><button id="lock" hidden>Bloquear</button></header>
+<h1>Expediente médico</h1>
+<p>Privado en este navegador · Sin sincronización en la nube</p>
+<div role="status" id="msg"></div>
+<section id="gate" hidden>
+<h2 id="gateTitle"></h2>
+<p id="warning">Elegí una contraseña exclusiva de 12 caracteres o más. Guardala en tu gestor de contraseñas. Sin ella no podrás recuperar el expediente ni sus copias.</p>
+<form id="access" autocomplete="off">
+<label>Contraseña del expediente<input type="password" id="pass" required minlength="12" maxlength="256" autocomplete="off"></label>
+<label id="again">Repetir contraseña<input type="password" id="repeat" maxlength="256" autocomplete="off"></label>
+<button class="main" id="enter">Abrir</button>
+</form>
+</section>
+<main id="app" hidden>
+<nav aria-label="Expediente"><button id="home">Historial</button><button id="add">+ Registro</button><button id="graphs">Evolución</button></nav>
+<div id="timeline">
+<details id="profile"><summary>Mi perfil médico</summary>
+<form id="info"><label>Antecedentes personales y familiares<textarea id="background" maxlength="5000"></textarea></label>
+<label>Alergias<textarea id="allergies" maxlength="3000"></textarea></label>
+<label>Cirugías e implantes<textarea id="surgeries" maxlength="4000"></textarea></label>
+<button class="main">Guardar perfil</button></form></details>
+<div class="grid"><label>Categoría<select id="filter"><option value="">Todas</option></select></label><label>Buscar<input type="search" id="search" placeholder="Hombro, laboratorio…"></label></div>
+<div id="records"></div>
+</div>
+<section id="editor" hidden>
+<h2 id="editorTitle">Nuevo registro</h2>
+<form id="entry" autocomplete="off">
+<div class="grid"><label>Categoría<select id="kind"></select></label><label>Fecha del estudio o registro<input type="date" required id="day"></label></div>
+<label>Título<input required maxlength="140" id="title" placeholder="Exámenes de laboratorio"></label>
+<div class="grid"><label>Centro o especialista<input id="provider" maxlength="140"></label><label>Zona corporal o episodio<input id="zone" maxlength="140" placeholder="Hombro izquierdo"></label></div>
+<label>Notas, indicaciones o seguimiento<textarea id="notes" maxlength="5000"></textarea></label>
+<label id="drug" hidden>Dosis prescrita, horario y duración<input id="schedule" maxlength="400"></label>
+<label>Adjuntar PDF, JPG o PNG · hasta 12 MB por archivo<input type="file" id="files" multiple accept=".pdf,.png,.jpeg,.jpg,image/png,image/jpeg,application/pdf"></label>
+<p id="attached"></p>
+<div id="labs">
+<h3>Resultados de laboratorio</h3>
+<p>Podés guardar solo el informe o añadir valores para comparar exámenes.</p>
+<details><summary>Extraer valores de un informe</summary>
+<p>Para un PDF, copiá el texto del informe aquí. Para una imagen, adjuntá una sola foto arriba. La IA local requiere un navegador y modelo compatibles. Puede equivocarse con cifras y unidades.</p>
+<label>Texto del informe<textarea id="raw" maxlength="12000" placeholder="Glucosa 92 mg/dL"></textarea></label>
+<div class="row"><button type="button" id="ai">Extraer con IA local</button><button type="button" id="parse">Leer líneas de texto</button></div>
+<p id="analysis" role="status"></p></details>
+<div id="values"></div>
+<button type="button" id="more">+ Agregar resultado</button>
+<label id="verify" hidden><input id="checked" type="checkbox"> Cotejé cada valor y unidad con el informe original.</label>
+</div>
+<p>El expediente admite 32 MB de datos codificados en total (aprox. 24 MB de adjuntos). Conservá los originales y descargá una nueva copia después de cada cambio.</p>
+<div class="row"><button type="button" id="cancel">Cancelar</button><button class="main" id="save">Guardar registro</button></div>
+</form></section>
+<section id="chart" hidden><h2>Evolución de resultados</h2>
+<label>Parámetro y unidad<select id="metric"></select></label><div id="trend"></div></section>
+<details id="backups"><summary>Copia cifrada del expediente</summary><p>Esta copia incluye el perfil, los resultados y los archivos originales. Se descarga aparte de la copia habitual de EVÓ. Guardala en otro lugar privado.</p>
+<button id="backup">Descargar copia cifrada</button>
+<label>Verificar una copia con la contraseña actual<input id="checkFile" type="file" accept=".evo"></label><p id="verified"></p></details>
+</main>
+<details id="restore" hidden><summary>Restaurar desde una copia cifrada</summary>
+<p>Solo se puede restaurar en un navegador sin expediente. Usá la contraseña con la que creaste la copia.</p>
+<form id="recover"><label>Archivo .evo<input id="copy" type="file" accept=".evo" required></label>
+<label>Contraseña original<input id="original" type="password" minlength="12" required autocomplete="off"></label><button>Verificar y restaurar</button></form></details>
+<footer>Un expediente por navegador y dispositivo. El expediente se bloquea tras 5 minutos de inactividad. Borrar los datos del navegador o desinstalar la aplicación puede eliminar el historial local. Evitá la navegación privada.</footer>
+<script src="expediente.js"></script><script src="salud.js"></script>
+</body></html>
