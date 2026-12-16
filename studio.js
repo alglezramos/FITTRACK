@@ -11,16 +11,16 @@
       if(confirm("¿Activar "+planName(r)+" en "+("AB"[slot-1])+"? "+planName(activePair()[slot-1])+" quedará guardada."))activatePlan(r,slot);
       return;
     }
-    const button=e.target.closest("#gymOpen,[data-edit-plan]");
+    const button=e.target.closest("#gymOpen,#gymAiOpen,[data-edit-plan]");
     if(!button)return;
     const source=Number(button.dataset.editPlan),r=Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=state.gymPlans?.[source];
     const items=customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...target(x)}));
     gym.innerHTML=`<div class="line"><div><small>FUERZA / ${old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2>Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
-    <div class="split"><button aria-pressed="true" id="browse">Biblioteca · 100</button><button id="editGym"></button></div>
-    <div id="finder"><input id="gymQ" type="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio">
+    <div class="split gym-tabs"><button aria-pressed="true" id="browse">Biblioteca</button><button id="aiTab">✦ Con IA</button><button id="editGym"></button></div>
+    <form id="gymAiForm" hidden></form><div id="finder"><input id="gymQ" type="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio">
     <div class="split"><select aria-label="Grupo muscular" id="muscle"><option value="">Todos los grupos</option>${options(EvoCatalog.map(x=>x.muscle))}</select>
     <select aria-label="Equipo" id="gear"><option value="">Todo el equipo</option>${options(EvoCatalog.map(x=>x.equipment))}</select></div><small id="gymCount"></small><div id="gymList"></div></div>
-    <form id="gymPlan" hidden><label>Nombre de la rutina<input id="gymName" maxlength="45" required value="${esc(old?old.name+" · variante":"Mi rutina "+(r-3))}"></label>
+    <form id="gymPlan" hidden><p id="gymOrigin" role="status"></p><label>Nombre de la rutina<input id="gymName" maxlength="45" required value="${esc(old?old.name+" · variante":"Mi rutina "+(r-3))}"></label>
     <label>Al guardar<select id="gymSlot"><option value="0">Guardar sin activar</option>${activePair().map((id,i)=>`<option value="${i+1}">Activar en ${"AB"[i]} · sustituir ${esc(planName(id))}</option>`).join("")}</select></label>
     <p>Solo hay dos rutinas activas. La anterior queda guardada y se conserva su historial. Si activás esta rutina, se seleccionará para la fecha de la hoja.</p>
     <div id="gymRows"></div><button class="cta" id="gymSave">Guardar rutina</button>
@@ -46,7 +46,7 @@
       count();
       $("gymSave").disabled=!items.length;
       $("gymRows").innerHTML=items.map(({key,n,reps},i)=>`<div class="card">
-      <b>${i+1}. ${esc(gymBase.get(key).name)}</b><div class="line">
+      <div class="ai-review"><img width="50" height="50" alt="" src="${gymBase.get(key).image}"><b>${i+1}. ${esc(gymBase.get(key).name)}</b></div><div class="line">
       <label>Series<input data-i="${i}" data-field="n" type="number" inputmode="numeric" min="1" max="20" required value="${n}"></label>
       <label>Reps<input data-i="${i}" data-field="reps" type="number" inputmode="numeric" min="1" max="200" required value="${reps}"></label>
       <button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
@@ -59,7 +59,27 @@
       else return;
       rows();
     };
+    const stopAI=EvoGymAI.mount(gym,items,(plan,ai)=>{
+      items.splice(0,items.length,...plan.items);
+      $("gymName").value=plan.name;
+      $("gymSlot").value="0";
+      $("gymOrigin").textContent=(ai?"Propuesta de IA":"Propuesta por filtros")+" · Revisá los ejercicios y ajustá las series antes de guardar.";
+      tab(true);
+    });
+    gym.onclose=stopAI;
+    function openAI(){
+      $("finder").hidden=$("gymPlan").hidden=true;
+      $("gymAiForm").hidden=false;
+      $("browse").setAttribute("aria-pressed","false");
+      $("editGym").setAttribute("aria-pressed","false");
+      $("aiTab").setAttribute("aria-pressed","true");
+      gym.scrollTop=0;
+    }
+    $("aiTab").onclick=openAI;
     function tab(edit){
+      stopAI();
+      $("gymAiForm").hidden=true;
+      $("aiTab").setAttribute("aria-pressed","false");
       $("finder").hidden=edit;$("gymPlan").hidden=!edit;
       $("browse").setAttribute("aria-pressed",!edit);$("editGym").setAttribute("aria-pressed",edit);
       edit?rows():list();gym.scrollTop=0;
@@ -71,7 +91,7 @@
       if(items.length&&activatePlan(r,Number($("gymSlot").value),plan))gym.close();
     };
     $("gymClose").onclick=()=>gym.close();
-    tab(!!old);gym.showModal();
+    tab(!!old);if(button.id==="gymAiOpen")openAI();gym.showModal();
   });
 
   // El material editorial permanece en IndexedDB. Solo se conserva el avance por identificador.
