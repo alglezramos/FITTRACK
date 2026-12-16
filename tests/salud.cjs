@@ -34,3 +34,14 @@ const V=new Function(source+';return HealthVault')();
   assert.equal(groups.length,2);assert.equal(groups[0][0].day,'2026-01-02');
   console.log('OK · Adjuntos, cifrado, restauración, integridad, texto y evolución');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Comparar con la referencia del mismo examen, sin usar umbrales globales.
+for(const [value,range,expected] of [
+  [69,'70–100','low'],[70,'70-100','in'],[100,'70 - 100','in'],[101,'70—100','high'],
+  [2.2,'2,3 a 4,5','low'],[4.5,'2.3 - 4.5 mg/dL','in'],[-3,'−2 - −1','low'],
+  [40,'≥ 40','in'],[40,'>40','low'],[39,'>=40','low'],[200,'< 200','high'],
+  [200,'≤200','in'],[201,'<=200','high'],[1,'menor de 1','high'],[2,'mayor que 2','low'],
+  [1,'hasta 1','in'],[95,'80–90','high'],[95,'90–110','in'],[120,'70-100 mmol/L',null],
+  [12,'',null],[12,'Negativo',null],[12,'100-70',null],[12,'1-2 o 4-5',null],[NaN,'1-2',null]
+])assert.equal(V.rangeStatus({value,range,unit:'mg/dL'}),expected,range);
+console.log('OK · Rangos, límites, decimales y referencias no comparables');

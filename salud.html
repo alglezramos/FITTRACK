@@ -8,6 +8,13 @@
 <title>Expediente médico · EVÓ Health</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#0b0d12;color:#f6f8fe;max-width:820px;padding:24px 16px 80px;font:16px/1.5 system-ui}header,.row,nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}header{padding:0 0 18px;border-bottom:1px solid #303747}a,summary,b,.brand{color:#ffe600}.brand{font-weight:900;font-style:italic;letter-spacing:-1px;font-size:21px}small,p,footer{color:#b1bdcf;font-size:14px}h1{letter-spacing:-1.4px;font-size:32px;line-height:1.1;margin:24px 0 10px}h2{margin:0 0 12px;font-size:21px}h3{margin:0 0 4px;font-size:17px}section,article,details{padding:18px;border:1px solid #2c3340;border-radius:18px;background:#141820;margin:14px 0;overflow-wrap:anywhere}summary{font-weight:650;cursor:pointer}details details{padding:10px}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #38404f;background:#0d1119;border-radius:11px;padding:11px;min-width:0;max-width:100%;color-scheme:dark}button{font-size:14px;background:#252d3b;cursor:pointer;font-weight:650;min-height:43px}button:disabled{opacity:.48}.main,button[aria-pressed=true]{background:#ffe600;color:#11151e;border-color:#ffe600}.danger{color:#ffb7b0}input,textarea,select{display:block;width:100%;margin-top:5px}label{display:block;font-size:14px;font-weight:600;margin:12px 0;min-width:0}label :is(input,textarea,select){font-weight:400;font-size:16px}input[type=checkbox]{width:20px;display:inline;height:20px;vertical-align:middle}textarea{min-height:86px;resize:vertical}nav{justify-content:flex-start;margin-top:16px}nav button{flex:1;padding:10px 6px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:0 12px}fieldset{border:1px solid #3c4351;border-radius:12px;margin:12px 0;min-width:0}#msg{position:sticky;top:5px;z-index:3;background:#293342;border-radius:10px}#msg:not(:empty){padding:12px}#msg.error{background:#53252b}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:10px 3px;border-bottom:1px solid #363c48;overflow-wrap:anywhere}svg{width:100%}img{width:100%;max-height:58vh;object-fit:contain}article p{white-space:pre-wrap}footer{margin-top:28px}button:focus-visible,a:focus-visible{outline:3px solid #6ce2dc}[hidden]{display:none!important}
+
+.lab-alert{color:#ff959b;background:#401d26;font-weight:650}
+.lab-alert span{display:inline-block;white-space:nowrap;font-weight:750}
+p.lab-alert,output.lab-alert{border-left:3px solid #ff676f;padding:9px 12px;border-radius:8px}
+td.lab-alert{padding:9px 6px}
+fieldset.lab-border{border-color:#ff676f}
+fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 </style>
 </head>
 <body>
@@ -70,7 +77,7 @@
 <p id="attached"></p>
 <div id="labs">
 <h3>Resultados de laboratorio</h3>
-<p>Podés guardar solo el informe o añadir valores para comparar exámenes.</p>
+<p>Podés guardar solo el informe o añadir valores. Para resaltar en rojo los resultados fuera de rango, ingresá la referencia del laboratorio en la misma unidad. Por ejemplo, 70–100, 3,5 a 5,2, &lt; 200 o ≥ 40.</p>
 <details><summary>Extraer valores de un informe</summary>
 <p>Para un PDF, copiá el texto del informe aquí. Para una imagen, adjuntá una sola foto arriba. La IA local requiere un navegador y modelo compatibles. Puede equivocarse con cifras y unidades.</p>
 <label>Texto del informe<textarea id="raw" maxlength="12000" placeholder="Glucosa 92 mg/dL"></textarea></label>
