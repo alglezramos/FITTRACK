@@ -497,7 +497,7 @@ const whoopExtra = (w) => {
     const r = C.validDate(program.start) ? route(dt) : { n: 0, def: 0, gap: 0 };
     const sessions = program.sessions.filter((s) => s.date === dt);
     if (!C.validDate(dt))
-      return `<article id="sec-day"><h2>Selecciona el inicio</h2><p>Configura el inicio y tu peso inicial, o entra con tu cuenta en Perfil › Nube si ya usabas la app.</p><p><button type="button" class="primary" data-open-settings>Configurar programa</button> <button type="button" data-open-backup>Restaurar copia</button></p></article>`;
+      return `<article id="sec-day"><h2>Selecciona el inicio</h2><p>Configura el inicio y tu peso inicial, o entra con tu cuenta en Perfil › Respaldo y sincronización si ya usabas la app.</p><p><button type="button" class="primary" data-open-settings>Configurar programa</button> <button type="button" data-open-backup>Restaurar copia</button></p></article>`;
     // Calorías
     const over = kcal > kcalTarget(),
       ok = !over && b !== null && b >= C.NEEDED,
@@ -700,6 +700,7 @@ const whoopExtra = (w) => {
     // r110: Perfil = la sección de configuración (antes «Opciones», escondida al pie).
     const settingsEl = document.getElementById("settings");
     if (settingsEl) settingsEl.hidden = view !== "profile";
+    document.body.classList.toggle("view-profile", view === "profile");
     if (view === "profile" && window.__fitSettingsRender) window.__fitSettingsRender();
     root.hidden = view === "profile";
     root.innerHTML = view === "profile" ? "" : '<div class="program">' + content + "</div>";
@@ -982,7 +983,7 @@ const whoopExtra = (w) => {
   const settings = document.getElementById("settings");
   const backupAccess = document.createElement("button");
   backupAccess.type = "button"; backupAccess.textContent = "Descargar copia de respaldo";
-  backupAccess.setAttribute("data-open-backup", ""); settings.appendChild(backupAccess);
+  backupAccess.setAttribute("data-open-backup", ""); (document.getElementById("profileCopies") || settings).appendChild(backupAccess);
   document.addEventListener("click", e => {
     if (!e.target.closest("[data-open-backup]")) return;
     settings.hidden = true; program.view = "progress"; program.progressTab = "backup";
@@ -991,6 +992,7 @@ const whoopExtra = (w) => {
   // r110: la configuración se muestra como pestaña «Perfil», debajo de las pestañas.
   root.after(settings);
   document.getElementById("backupBtn").onclick = () => {
+    if (!C.validDate(program.start)) document.getElementById("part-plan").open = true;
     program.view = "profile";
     persist();
     show();
