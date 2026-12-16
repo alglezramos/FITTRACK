@@ -1,5 +1,12 @@
 // Claves permanentes. Las fichas existentes conservan su guía y foto.
 window.EvoCatalog = (() => {
+  // Keep the same reference across the catalog, workout cards and guided mode.
+  const corrected = {
+    "v4-1-7":"gym/aductores.webp", "v8-2-6":"gym/jalon-neutro.webp",
+    "3-0":"gym/aperturas-banca.webp", "4-2":"gym/triceps-barra.webp",
+    "2-2":"gym/abductores.webp", "v3-1-1":"2_3.jpg"
+  };
+  for(const x of EXERCISES)if(Object.hasOwn(corrected,x.id))x.image="assets/"+corrected[x.id];
   const entries = [], gear = {M:"Máquina",P:"Polea",B:"Barra",D:"Mancuernas",K:"Kettlebell",S:"Smith"};
   function group(muscle, rows) {
     for (const row of rows.trim().split("\n")) {
@@ -7,7 +14,7 @@ window.EvoCatalog = (() => {
       const equipment = gear[code];
       const original = name ? null : EXERCISES.find(x=>x.id===key);
       entries.push({muscle,equipment,...(original || {
-        id:"gym-"+key, name, how, muscles:muscle, start:equipment+" · Elegí una carga que puedas controlar durante todo el recorrido.",
+        id:"gym-"+key, image:"assets/gym/"+key+".webp", name, how, muscles:muscle, start:equipment+" · Elegí una carga que puedas controlar durante todo el recorrido.",
         avoid:"Impulsarte o forzar el recorrido si aparece dolor."
       })});
     }
