@@ -138,6 +138,27 @@ const HealthVault = (() => {
       return {key,header,data:valid(JSON.parse(new TextDecoder().decode(plain)))};
     }catch{throw Error('Los datos de acceso no coinciden o la copia está dañada. No se realizó ningún cambio.')}
   }
+  // Cada medición conserva la referencia de su propio informe. No inferir límites.
+  function rangeStatus({value,range,unit}){
+    if(!Number.isFinite(value)||!range?.trim())return null;
+    let s=range.trim().replace(/−/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=');
+    const suffix=unit?.trim();
+    if(suffix && !/^[\d.,+-]+$/.test(suffix) && s.endsWith(suffix))s=s.slice(0,-suffix.length).trim();
+    s=s.replace(/^hasta\s+/i,'<=').replace(/^menor\s+(que|de)\s+/i,'<')
+       .replace(/^mayor\s+(que|de)\s+/i,'>').replace(/,/g,'.');
+    const pair=s.match(/^(-?\d+(?:\.\d+)?)\s*(?:-|–|—|a)\s*(-?\d+(?:\.\d+)?)$/i);
+    if(pair){
+      const low=Number(pair[1]),high=Number(pair[2]);
+      if(low>high||!Number.isFinite(low)||!Number.isFinite(high))return null;
+      return value<low?'low':value>high?'high':'in';
+    }
+    const bound=s.match(/^(<=?|>=?)\s*(-?\d+(?:\.\d+)?)$/);
+    if(!bound)return null;
+    const op=bound[1],n=Number(bound[2]);
+    if(!Number.isFinite(n))return null;
+    if(op[0]==='<')return value>n||(value===n&&op==='<')?'high':'in';
+    return value<n||(value===n&&op==='>')?'low':'in';
+  }
   function groups(items) {
     const map=new Map();
     for(const r of items) for(const v of r.values){
@@ -156,5 +177,5 @@ const HealthVault = (() => {
     }
     return rows;
   }
-  return {phrase,enroll,replacePassword,enabled,types,un64,attach,create,open,seal,groups,lines,check};
+  return {rangeStatus,phrase,enroll,replacePassword,enabled,types,un64,attach,create,open,seal,groups,lines,check};
 })();

@@ -242,6 +242,19 @@
     $('checked').checked=false;
   }
   $('kind').onchange=fields;
+  function rangeLabel(v){
+    const state=V.rangeStatus(v);
+    return state==='high'?'↑ Alto':state==='low'?'↓ Bajo':'';
+  }
+  function markResult(el,v){
+    const flag=rangeLabel(v);
+    if(flag){
+      el.classList.add('lab-alert');
+      el.append(node('span',' '+flag));
+    }else if(V.rangeStatus(v)===null){
+      el.append(node('small',v.range?.trim()?' · Rango sin evaluar':' · Sin rango'));
+    }
+  }
   function addValue(value={}){
     const field=node('fieldset');field.className='grid';
     for(const [key,label] of Object.entries({name:'Parámetro',value:'Valor',unit:'Unidad',range:'Rango del laboratorio (opcional)'})){
@@ -250,6 +263,19 @@
       input.required=key!=='range';input.oninput=()=>{$('checked').checked=false};
       if(key==='value')input.inputMode='decimal';l.append(input);field.append(l);
     }
+    const hint=node('output');
+    hint.setAttribute('aria-live','polite');
+    function preview(){
+      const item=Object.fromEntries(Array.from(field.querySelectorAll('input'),i=>[i.dataset.field,i.value.trim()]));
+      const number=item.value.replace(',','.');
+      item.value=/^-?\d+(?:\.\d+)?$/.test(number)?Number(number):NaN;
+      const flag=rangeLabel(item);
+      field.classList.toggle('lab-border',!!flag);
+      hint.classList.toggle('lab-alert',!!flag);
+      hint.textContent=!Number.isFinite(item.value)||!item.range?'':flag||(V.rangeStatus(item)==='in'?'Dentro del rango':'Revisá el formato del rango y la unidad.');
+      hint.hidden=!hint.textContent;
+    }
+    field.append(hint);field.addEventListener('input',preview);preview();
     field.append(btn('Quitar resultado',()=>{field.remove();fields()}));$('values').append(field);fields();
   }
   $('more').onclick=()=>addValue();
@@ -319,7 +345,10 @@
       const card=node('article');
       card.append(node('small',r.day+' · '+r.kind),node('h3',r.title));
       for(const s of [[r.zone,r.provider].filter(Boolean).join(' · '),r.notes,r.schedule])if(s)card.append(node('p',s));
-      for(const v of r.values)card.append(node('p',v.name+' · '+v.value+' '+v.unit+(v.range?' (ref. '+v.range+')':'')));
+      for(const v of r.values){
+        const line=node('p',v.name+' · '+v.value+' '+v.unit+(v.range?' (ref. '+v.range+')':''));
+        markResult(line,v);card.append(line);
+      }
       for(const f of r.files){
         const blob=()=>new Blob([V.un64(f.data)],{type:f.type});
         card.append(node('p',f.name),btn('Descargar original',()=>download(blob(),f.name.replace(/[\\/]/g,'_'))));
@@ -350,12 +379,23 @@
         const vals=rows.map(v=>v.value),lo=Math.min(...vals),hi=Math.max(...vals),times=rows.map(v=>Date.parse(v.day));
         const points=rows.map((v,i)=>[12+376*(times.at(-1)>times[0]?(times[i]-times[0])/(times.at(-1)-times[0]):i/(rows.length-1)),hi===lo?65:112-94*(v.value-lo)/(hi-lo)]);
         graph.append(svg('polyline',{points:points.join(' '),stroke:'#ffe600','stroke-width':2,fill:'none'}));
-        points.forEach(([cx,cy],i)=>{const c=svg('circle',{cx,cy,r:4,fill:'#ffe600'});const title=svg('title',{});title.textContent=rows[i].day+' · '+vals[i];c.append(title);graph.append(c)});
+        points.forEach(([cx,cy],i)=>{
+          const flag=rangeLabel(rows[i]);
+          const c=svg('circle',{cx,cy,r:flag?6:4,fill:flag?'#ff676f':'#ffe600',stroke:'#141820','stroke-width':1.5});
+          const title=svg('title',{});title.textContent=[rows[i].day,vals[i]+' '+rows[i].unit,flag].filter(Boolean).join(' · ');
+          c.append(title);graph.append(c);
+        });
         root.append(graph);
+        if(rows.some(rangeLabel))root.append(node('p','Los puntos rojos indican valores fuera del rango de su informe.'));
       }else root.append(node('p','Con un segundo resultado en la misma unidad verás el gráfico.'));
-      const table=node('table');
-      for(const cells of [['Fecha','Valor','Referencia'],...rows.map(v=>[v.day,v.value+' '+v.unit,v.range||'—'])]){
-        const tr=table.insertRow();for(const cell of cells)tr.insertCell().textContent=cell;
+      const table=node('table'),head=table.insertRow();
+      for(const label of ['Fecha','Valor','Referencia'])head.append(node('th',label));
+      for(const v of rows){
+        const tr=table.insertRow();
+        tr.insertCell().textContent=v.day;
+        const cell=tr.insertCell();cell.textContent=v.value+' '+v.unit;
+        markResult(cell,v);
+        tr.insertCell().textContent=v.range||'—';
       }
       root.append(table,node('p','Solo se agrupan los mismos nombres y unidades. Los rangos y métodos pueden variar entre laboratorios.'));
     };select.onchange();
