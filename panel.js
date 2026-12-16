@@ -146,7 +146,7 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       const ids = byDate[d];
       if (!ids) return false;
       // r109: rutinas A, B y C (sus 8 ejercicios de fuerza) o, en semanas viejas, los días de la rutina anterior.
-      const now = [1, 2, 3].map((n) => EXERCISES.filter((e) => e.day === n && !e.goal).map((e) => e.id)); // r118: los retos no cuentan para «sesión completa»
+      const now = [1, 2, 3].map((n) => (window.fitRoutineEx ? window.fitRoutineEx(n) : EXERCISES.filter(e=>e.day===n)).filter(e=>!e.goal && !e.every).map((e) => e.id)); // r118: los retos no cuentan para «sesión completa»
       const legacy = window.EXERCISES_LEGACY_DAY || {};
       const old = [1, 2, 3, 5].map((n) => Object.keys(legacy).filter((id) => legacy[id] === n));
       return [...now, ...old].some((list) => list.length && list.every((id) => ids.has(id)));
@@ -409,7 +409,7 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       .filter(([, a]) => a.length >= 2)
       .map(([id, a]) => {
         a.sort((x, y) => x[0] - y[0]);
-        const ex = EXERCISES.find((e) => e.id === id);
+        const ex = exById(id);
         return { name: ex ? ex.name : id, first: a[0], last: a.at(-1), delta: a.at(-1)[1] - a[0][1], pts: a };
       })
       .sort((a, b) => b.delta - a.delta);

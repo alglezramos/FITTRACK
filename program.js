@@ -68,7 +68,7 @@ const whoopExtra = (w) => {
     program.view = "progress";
     program.progressTab = "history";
   }
-  if (!["home", "food", "training", "progress", "goals", "profile"].includes(program.view)) program.view = "home";
+  if (!["home", "food", "training", "progress", "goals", "profile", "academy"].includes(program.view)) program.view = "home";
   if (!program.panelIntro) {
     program.panelIntro = true;
     program.progressTab = "panel";
@@ -415,7 +415,7 @@ const whoopExtra = (w) => {
     const r = window.fitRoutineFor ? window.fitRoutineFor(dt) : plan.day;
     if (r && r !== plan.day) {
       plan.day = r;
-      plan.label = "RUTINA " + "ABC"[r - 1] + " · Full body" + (plan.judo ? " + Judo" : plan.minutes ? " + Cardio" : "");
+      plan.label = (r>3 ? "Rutina personalizada" : "RUTINA " + "ABC"[r - 1] + " · Full body") + (plan.judo ? " + Judo" : plan.minutes ? " + Cardio" : "");
     }
     return plan;
   }
@@ -531,12 +531,12 @@ const whoopExtra = (w) => {
     // r90: «Tu día» — pendientes del día con acceso directo para registrar.
     const meals = d.meals || [],
       mk = ["Desayuno", "Almuerzo", "Cena"].filter((k) => meals.some((m) => m.kind === k)),
-      routineN = plan.day >= 1 && plan.day <= 3 && window.fitRoutineEx ? window.fitRoutineEx(plan.day).length : 0;
+      routineN = plan.day >= 1 && window.fitRoutineEx ? window.fitRoutineEx(plan.day).length : 0;
     const items = [
       { ok: mk.length === 3 || (d.closed && meals.length > 0), icon: "🍽", name: "Comidas", info: mk.length ? mk.join(" · ") + ` · ${fmt(kcal)} kcal` : "Desayuno, almuerzo y cena", act: "data-quick-food", btn: "+ Comida" },
     ];
     if (wk) items.push({ ok: Number(wv) > 0, icon: "⚖️", name: "Peso", info: Number(wv) > 0 ? fmt(Number(wv)) + " kg" : "Pesada de lunes a viernes", act: 'data-jump="dashWeight" data-focus="weight"', btn: "Pesar" });
-    if (plan.day >= 1 && plan.day <= 3)
+    if (plan.day >= 1)
       items.push({ ok: routineN > 0 && todayEx >= routineN, icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} actividades`, act: 'data-home-go="training"', btn: "Entrenar" });
     items.push({ ok: sessions.length > 0, icon: "🏃", name: plan.judo ? "Judo" : plan.day ? "Cardio" : "Actividad", info: sessions.length ? sessions.map((s) => escape(s.mode)).join(" · ") : plan.day ? "Judo, natación o la que hagas" : "Fondo, hiking o recuperación", act: 'data-home-go="training" data-jump-after="cardioEntry"', btn: "Registrar" });
     items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" + whoopExtra(d.whoopInfo) : "Se cargan solas del Whoop", act: 'data-jump="sec-quick" ', btn: "Ver" });
@@ -568,7 +568,7 @@ const whoopExtra = (w) => {
       show_ = (k) => f === "all" || f === k,
       lb = (v) => fmt(window.fitLoad.show(v)),
       U = window.fitLoad.unit();
-    const exName = (id) => (EXERCISES.find((x) => x.id === id) || {}).name || id;
+    const exName = (id) => exById(id)?.name || id;
     const goalName = { pushups: "Push-ups", abs: "Abdominales", pullups: "Pull-ups", squats: "Sentadillas" };
     // Fechas con algún registro.
     const days = new Set(Object.keys(program.diary || {}));
@@ -702,7 +702,10 @@ const whoopExtra = (w) => {
     if (settingsEl) settingsEl.hidden = view !== "profile";
     document.body.classList.toggle("view-profile", view === "profile");
     if (view === "profile" && window.__fitSettingsRender) window.__fitSettingsRender();
-    root.hidden = view === "profile";
+    document.body.classList.toggle("view-academy", view === "academy");
+    document.getElementById("academy").hidden = view !== "academy";
+    if (view === "academy") window.openAcademy();
+    root.hidden = view === "profile" || view === "academy";
     root.innerHTML = view === "profile" ? "" : '<div class="program">' + content + "</div>";
     // Entreno = hoja única: fuerza arriba (strengthView), cardio y retos debajo.
     strength.hidden = view !== "training";

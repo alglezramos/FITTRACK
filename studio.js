@@ -1,0 +1,163 @@
+(() => {
+  const normalize = s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const options = list=>[...new Set(list)].map(v=>`<option>${esc(v)}</option>`).join("");
+  const gym = document.createElement("dialog");
+  gym.className="studio"; gym.setAttribute("aria-label","Biblioteca de ejercicios");
+  document.body.append(gym);
+  document.addEventListener("click",e=>{
+    const activate=e.target.closest("[data-activate]");
+    if(activate){
+      const slot=Number(activate.dataset.slot),r=Number(activate.dataset.activate);
+      if(confirm("¿Activar "+planName(r)+" en "+("AB"[slot-1])+"? "+planName(activePair()[slot-1])+" quedará guardada."))activatePlan(r,slot);
+      return;
+    }
+    const button=e.target.closest("#gymOpen,[data-edit-plan]");
+    if(!button)return;
+    const source=Number(button.dataset.editPlan),r=Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=state.gymPlans?.[source];
+    const items=customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...target(x)}));
+    gym.innerHTML=`<div class="line"><div><small>FUERZA / ${old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2>Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
+    <div class="split"><button aria-pressed="true" id="browse">Biblioteca · 100</button><button id="editGym"></button></div>
+    <div id="finder"><input id="gymQ" type="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio">
+    <div class="split"><select aria-label="Grupo muscular" id="muscle"><option value="">Todos los grupos</option>${options(EvoCatalog.map(x=>x.muscle))}</select>
+    <select aria-label="Equipo" id="gear"><option value="">Todo el equipo</option>${options(EvoCatalog.map(x=>x.equipment))}</select></div><small id="gymCount"></small><div id="gymList"></div></div>
+    <form id="gymPlan" hidden><label>Nombre de la rutina<input id="gymName" maxlength="45" required value="${esc(old?old.name+" · variante":"Mi rutina "+(r-3))}"></label>
+    <label>Al guardar<select id="gymSlot"><option value="0">Guardar sin activar</option>${activePair().map((id,i)=>`<option value="${i+1}">Activar en ${"AB"[i]} · sustituir ${esc(planName(id))}</option>`).join("")}</select></label>
+    <p>Solo hay dos rutinas activas. La anterior queda guardada y se conserva su historial. Si activás esta rutina, se seleccionará para la fecha de la hoja.</p>
+    <div id="gymRows"></div><button class="cta" id="gymSave">Guardar rutina</button>
+</form>`;
+    const count=()=>{$("editGym").textContent="Mi rutina · "+items.length};
+    const list=()=>{
+      const found=EvoCatalog.filter(x=>(!$("gear").value||x.equipment===$("gear").value)&&
+        (!$("muscle").value||x.muscle===$("muscle").value)&&normalize([x.name,x.muscle,x.equipment].join(" ")).includes(normalize($("gymQ").value.trim())));
+      $("gymCount").textContent=found.length+" de 100 ejercicios";
+      $("gymList").innerHTML=found.map(x=>`<div class="line card"><details><summary><small>${x.muscle} · ${x.equipment}</small>${esc(x.name)}</summary>
+        ${x.image?`<img alt="" loading="lazy" src="${x.image}">`:""}<p>${esc(x.how)}</p></details>
+        <button data-pick="${x.id}" aria-label="Seleccionar ${esc(x.name)}" aria-pressed="${items.some(i=>i.key===x.id)}">${items.some(i=>i.key===x.id)?"✓":"＋"}</button></div>`).join("")||"<p>Probá con otro equipo o grupo.</p>";
+      count();
+    };
+    $("finder").oninput=list;
+    $("gymList").onclick=e=>{
+      const key=e.target.dataset.pick;if(!key)return;
+      const i=items.findIndex(a=>a.key===key);
+      if(i<0) items.push({key,...target(gymBase.get(key))});else items.splice(i,1);
+      e.target.textContent=i<0?"✓":"＋";e.target.setAttribute("aria-pressed",i<0);count();
+    };
+    function rows(){
+      count();
+      $("gymSave").disabled=!items.length;
+      $("gymRows").innerHTML=items.map(({key,n,reps},i)=>`<div class="card">
+      <b>${i+1}. ${esc(gymBase.get(key).name)}</b><div class="line">
+      <label>Series<input data-i="${i}" data-field="n" type="number" inputmode="numeric" min="1" max="20" required value="${n}"></label>
+      <label>Reps<input data-i="${i}" data-field="reps" type="number" inputmode="numeric" min="1" max="200" required value="${reps}"></label>
+      <button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
+    }
+    $("gymRows").oninput=({target:t})=>{if(t.dataset.field)items[t.dataset.i][t.dataset.field]=t.value===""?"":Number(t.value)};
+    $("gymRows").onclick=({target:t})=>{
+      const {up,down,remove}=t.dataset;
+      if(remove!=null)items.splice(+remove,1);
+      else if(up!=null||down!=null){const i=+(up??down);items.splice(i+(up!=null?-1:1),0,items.splice(i,1)[0])}
+      else return;
+      rows();
+    };
+    function tab(edit){
+      $("finder").hidden=edit;$("gymPlan").hidden=!edit;
+      $("browse").setAttribute("aria-pressed",!edit);$("editGym").setAttribute("aria-pressed",edit);
+      edit?rows():list();gym.scrollTop=0;
+    }
+    $("browse").onclick=()=>tab(false);$("editGym").onclick=()=>tab(true);
+    $("gymPlan").onsubmit=e=>{
+      e.preventDefault();
+      const plan={name:$("gymName").value.trim()||"Rutina "+(r-3),items};
+      if(items.length&&activatePlan(r,Number($("gymSlot").value),plan))gym.close();
+    };
+    $("gymClose").onclick=()=>gym.close();
+    tab(!!old);gym.showModal();
+  });
+
+  // El material editorial permanece en IndexedDB. Solo se conserva el avance por identificador.
+  const intro=[
+    ["Tu punto de partida","Elegí una habilidad que quieras aprender. Anotá qué podés hacer hoy y una forma sencilla de observar el cambio."],
+    ["Del objetivo a la práctica","Definí dónde y cuándo vas a practicar. Elegí una señal que te recuerde empezar."],
+    ["Revisión semanal","Compará tu registro con la primera semana. ¿Qué te funcionó y qué cambiarías en la próxima práctica?"]
+  ].map(([title,objective],i)=>({title,objective,id:"intro"+i,program:"EVÓ",week:i+1,cohort_label:"Introducción",domain:"Aprendizaje"}));
+  function library(value){
+    return new Promise((resolve,reject)=>{
+      const open=indexedDB.open("evo.academy",1);
+      open.onupgradeneeded=()=>open.result.createObjectStore("books");
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{
+        const db=open.result,tx=db.transaction("books",value===undefined?"readonly":"readwrite"),store=tx.objectStore("books");
+        const request=value===undefined?store.get("abc"):value===null?store.delete("abc"):store.put(value,"abc");
+        tx.oncomplete=()=>{db.close();resolve(request.result)};
+        tx.onabort=()=>{db.close();reject(tx.error)};
+      };
+    });
+  }
+  let started=false;
+  window.openAcademy=async()=>{
+    if(started)return;
+    started=true;
+    const root=$("academy");
+    root.innerHTML=`<small>EVÓ / ABC HUMAN</small><h2>Academia</h2><div class="card">
+    <b id="bookTitle">Preparando biblioteca…</b><p>El archivo y el avance quedan en este navegador, fuera del respaldo de EVÓ. Conservá el original. Material pendiente de validación profesional.</p>
+    <button id="loadBook">Importar ABC Human · JSON</button> <button id="dropBook" hidden>Quitar archivo</button>
+    <input type="file" accept=".json,application/json" hidden id="bookFile"><p role="status" id="bookMsg"></p></div>
+    <div class="split"><select id="course" aria-label="Programa"></select><select aria-label="Grupo" id="cohort"></select></div>
+    <div class="card"><b id="studied"></b><progress id="learnBar"></progress></div>
+    <input type="search" id="learnQ" aria-label="Buscar ficha" placeholder="Buscar tema o semana">
+    <select id="learnFilter" aria-label="Filtrar fichas"><option>Todas las fichas</option><option>Pendientes</option><option>Completadas</option><option>Favoritas</option></select><div id="lessons"></div>`;
+    let all=intro,flags=new Map();
+    try{flags=new Map(JSON.parse(localStorage.getItem("evo.learn")||"[]"));all=await library()||intro}catch{$("bookMsg").textContent="No se pudo recuperar el material local."}
+    const cohort=x=>String(x.cohort_label||x.age+" años");
+    function draw(){
+      const route=all.filter(x=>x.program===$("course").value&&cohort(x)===$("cohort").value);
+      const completed=route.filter(x=>flags.get(x.id)&1).length;
+      $("studied").textContent=completed+" de "+route.length+" fichas completadas";
+      $("learnBar").max=route.length;$("learnBar").value=completed;
+      const filter=$("learnFilter").selectedIndex;
+      $("lessons").innerHTML=route.map(x=>{
+        const flag=flags.get(x.id)||0;
+        if(![true,!(flag&1),flag&1,flag&2][filter]||!normalize([x.title,x.domain,x.objective,"Semana "+x.week].join(" ")).includes(normalize($("learnQ").value.trim())))return "";
+        const details=[["Objetivo",x.objective],["Concepto",x.theory],["Pregunta",x.question],["Materiales",x.materials],["Seguridad",x.safety],["Práctica",x.steps],["Evidencia",x.evidence],["Evaluación",x.rubric]];
+        return `<details class="card"><summary><small>Semana ${esc(x.week)} · ${esc(x.domain||"ABC Human")} ${flag&2?"★":""}</small>${flag&1?"✓ ":""}${esc(x.title)}</summary>
+          ${details.filter(d=>d[1]).map(([label,v])=>`<h4>${label}</h4>${Array.isArray(v)?'<ol>'+v.map(line=>'<li>'+esc(line)+'</li>').join("")+'</ol>':'<p>'+esc(v)+'</p>'}`).join("")}
+          <div class="split"><button data-mark="1" data-lesson="${esc(x.id)}" aria-pressed="${!!(flag&1)}">${flag&1?"✓ Completada":"Completar"}</button><button data-mark="2" data-lesson="${esc(x.id)}" aria-pressed="${!!(flag&2)}">★ Favorita</button></div></details>`;
+      }).join("")||"<p>No hay fichas para este filtro.</p>";
+    }
+    function groups(){
+      $("cohort").innerHTML=options(all.filter(x=>x.program===$("course").value).map(cohort));
+      if($("course").value==="ABC ATHLETE"&&Array.from($("cohort").options).some(o=>o.value==="18–39"))$("cohort").value="18–39";
+      draw();
+    }
+    function start(){
+      $("bookTitle").textContent=all===intro?"Introducción de EVÓ · 3 fichas":"ABC Human · "+all.length+" fichas";
+      $("dropBook").hidden=all===intro;
+      $("course").innerHTML=options(all.map(x=>x.program));
+      if(all.some(x=>x.program==="ABC ATHLETE"))$("course").value="ABC ATHLETE";
+      $("learnQ").value="";$("learnFilter").selectedIndex=0;groups();
+    }
+    $("lessons").onclick=({target:t})=>{
+      const {lesson,mark}=t.dataset;if(!mark)return;
+      const next=new Map(flags);next.set(lesson,(flags.get(lesson)||0)^Number(mark));
+      try{localStorage.setItem("evo.learn",JSON.stringify([...next]));flags=next;draw()}
+      catch{$("bookMsg").textContent="No se pudo guardar el avance."}
+    };
+    $("course").onchange=groups;$("cohort").onchange=$("learnFilter").onchange=$("learnQ").oninput=draw;
+    $("loadBook").onclick=()=>$("bookFile").click();
+    $("dropBook").onclick=async()=>{
+      if(!confirm("¿Quitar el archivo de este navegador? El avance se conserva."))return;
+      try{await library(null);all=intro;start();$("bookMsg").textContent=""}catch{$("bookMsg").textContent="No se pudo quitar el archivo."}
+    };
+    $("bookFile").onchange=async({target:t})=>{
+      const file=t.files[0];if(!file)return;t.value="";
+      try{
+        if(file.size>20000000)throw Error();
+        const data=JSON.parse(await file.text()),weeks=data.weeks||data;
+        if(!Array.isArray(weeks)||!weeks.length||weeks.length>5000||weeks.some(x=>!x||!["id","program","title"].every(k=>typeof x[k]==="string"&&x[k].trim())||!Number.isInteger(x.week)||!(x.age||x.cohort_label))||new Set(weeks.map(x=>x.id)).size!==weeks.length)throw Error();
+        if(all!==intro&&!confirm("¿Reemplazar el archivo actual?"))return;
+        await library(weeks);all=weeks;start();$("bookMsg").textContent="Biblioteca importada.";
+      }catch{$("bookMsg").textContent="No se pudo importar. Revisá el JSON de ABC Human y el espacio disponible."}
+    };
+    start();
+  };
+})();
