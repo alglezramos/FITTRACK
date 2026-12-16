@@ -1,3 +1,17 @@
+# EVÓ r140 · Enlace de recuperación
+
+La dirección exacta `https://alglezramos.github.io/FITTRACK/salud.html` debe estar en Redirect URLs del proyecto Supabase. El correo de restablecimiento debe contener el enlace de confirmación de Supabase. La función evo-health-verify v2 admite la transición de los clientes anteriores.
+
+- Una sola vez, con el expediente desbloqueado, seleccioná **Activar recuperación por correo**, solicitá el enlace y abrilo en el mismo navegador. Confirmá la contraseña actual y descargá una copia cifrada nueva. Si ya lo habías vinculado en r138, no hace falta repetir la activación.
+- Si olvidás la contraseña, elegí **Olvidé mi contraseña**, solicitá el enlace y abrilo en el mismo navegador para elegir una nueva. Las contraseñas de la cuenta de sincronización y de las copias anteriores no cambian.
+- El correo no almacena documentos. Si se usa otro navegador, se requiere una copia .evo vinculada. Una PWA instalada puede tener almacenamiento separado del navegador. No borres sus datos.
+- Las palabras de emergencia de r138 siguen siendo válidas para las copias que las contengan. Las nuevas activaciones solo utilizan el correo.
+- Pruebas con Node 24 mediante `node tests/salud.cjs`, `node tests/recuperacion.cjs` y `node tests/enlace.cjs`. Los envíos y respuestas del proveedor se simulan.
+
+# EVÓ r139 · Perfil
+
+Datos personales, foto local o iniciales, semana del ciclo, acceso al plan y tres grupos desplegables. Los datos médicos siguen separados del perfil general.
+
 # EVÓ r138 · Recuperación opcional por correo
 
 En Perfil → Expediente médico, desbloqueá el expediente y abrí **Activar recuperación por correo**. Escribí la contraseña del expediente y el correo confirmado de tu cuenta EVÓ. Solicitá la verificación. Si recibís un enlace, copiá su dirección sin abrirlo y pegala solo en el campo de verificación de EVÓ. Si recibís un código, ingresalo allí. Al confirmar, guardá las 24 palabras que se muestran una sola vez, fuera del correo y separadas de las copias. Descargá y verificá una copia .evo nueva.

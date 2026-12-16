@@ -1,19 +1,6 @@
-// El enlace se procesa aquí. Nunca navegamos a una dirección pegada por el usuario.
 const HealthMail=(()=>{
   const base='https://ckfmysufhrtnzgnsxfdy.supabase.co';
   const headers={apikey:'sb_publishable_hhXjCPMpNq6AEfCZcT-R4A_kuySNOlI','Content-Type':'application/json'};
-  function proof(text){
-    const input=text.trim();
-    if(/^\d{6,10}$/.test(input))return {code:input};
-    let url;
-    try{url=new URL(input)}catch{}
-    if(url?.origin===base && url.pathname==='/auth/v1/verify' &&
-       ['magiclink','email'].includes(url.searchParams.get('type'))){
-      const hash=url.searchParams.get('token')||url.searchParams.get('token_hash')||'';
-      if(/^[a-zA-Z0-9_-]{32,160}$/.test(hash))return {hash};
-    }
-    throw Error('Usá el código o copiá la dirección original del enlace de EVÓ sin abrirlo.');
-  }
   async function post(path,body){
     let res;
     try{
@@ -25,12 +12,31 @@ const HealthMail=(()=>{
       res.status>=500?'El servicio de recuperación no está disponible. Intentá más tarde.':'Verificación incorrecta, usada o vencida. Revisá el correo y pedí una nueva.');
     return res;
   }
-  const send=email=>post('/auth/v1/otp',{email,create_user:false});
-  async function verify(email,text){
-    const result=await post('/functions/v1/evo-health-verify',{email,...proof(text)});
+  const pending='evo.med.link.1';
+  const b64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  async function send(email,action){
+    const verifier=b64url(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+    const request={email,action,verifier,until:Date.now()+3600000};
+    const previous=localStorage.getItem(pending);
+    localStorage.setItem(pending,JSON.stringify(request));
+    try{
+      await post('/auth/v1/recover?redirect_to='+encodeURIComponent('https://alglezramos.github.io/FITTRACK/salud.html'),
+        {email,code_challenge:challenge,code_challenge_method:'s256'});
+    }catch(err){
+      if(previous)localStorage.setItem(pending,previous);else localStorage.removeItem(pending);
+      throw err;
+    }
+  }
+  async function exchange(auth_code){
+    const req=JSON.parse(localStorage.getItem(pending)||'null');
+    if(!req||Date.now()>req.until)throw Error('Abrí el enlace en el mismo navegador donde lo solicitaste. Si venció, solicitá otro.');
+    if(!/^[a-zA-Z0-9_-]{20,180}$/.test(auth_code))throw Error('Enlace inválido. Solicitá otro.');
+    const result=await post('/functions/v1/evo-health-verify',{email:req.email,auth_code,code_verifier:req.verifier});
     const {factor}=await result.json();
     if(!/^[a-f0-9]{64}$/.test(factor||''))throw Error('Respuesta de recuperación no válida.');
-    return factor;
+    localStorage.removeItem(pending);
+    return {factor,action:req.action};
   }
-  return {send,verify};
+  return {send,exchange};
 })();

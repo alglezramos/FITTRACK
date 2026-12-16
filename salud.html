@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; connect-src https://ckfmysufhrtnzgnsxfdy.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'">
@@ -26,31 +26,26 @@
 </section>
 <details id="rescue" hidden>
 <summary id="rescueTitle">Olvidé mi contraseña</summary>
-<p id="recoveryAdvice"></p>
-<label id="restoreSource" hidden>Copia cifrada con recuperación activada<input type="file" id="lostFile" accept=".evo"></label>
-<form id="security" autocomplete="off">
-<label id="currentBox" hidden>Contraseña actual<input id="oldPass" type="password" maxlength="256" autocomplete="current-password"></label>
-<label>Método<select id="method"></select></label>
-<div id="mailBox">
-<p>Usá tu correo confirmado de EVÓ. Quien tenga acceso a ese correo y a tu expediente cifrado podrá cambiar su contraseña. Protegé tu correo con doble factor.</p>
-<label>Correo de EVÓ<input id="address" type="email" autocomplete="email" maxlength="254"></label>
-<button id="request" type="button">Enviar verificación al correo</button>
+<p id="advice"></p>
+<form id="mailForm">
+<label>Correo de tu cuenta EVÓ<input id="address" type="email" autocomplete="email" required maxlength="254"></label>
+<button id="request" class="main">Enviarme un enlace</button>
 <p id="sent" role="status"></p>
-<label>Código o enlace de verificación<input id="proof" type="password" autocomplete="one-time-code" maxlength="3000" placeholder="Pegá aquí el código o enlace"></label>
-<small>Si recibís un enlace de acceso de Supabase, mantenelo pulsado y copiá su dirección sin abrirlo. Pegalo solo aquí. Nunca lo reenvíes.</small>
-</div>
-<label id="wordsBox" hidden>24 palabras de emergencia<textarea id="words" maxlength="500" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></label>
-<div id="newBox">
-<label>Nueva contraseña<input id="newPass" type="password" maxlength="256" autocomplete="new-password"></label>
-<label>Repetir nueva contraseña<input id="confirmPass" type="password" maxlength="256" autocomplete="new-password"></label>
-</div>
-<button id="secure" class="main">Cambiar contraseña</button>
-<p id="recoveryStatus" role="status"></p>
 </form>
-<div id="kit" hidden><h3>Guardá estas 24 palabras en orden</h3>
-<p>Se mostrarán una sola vez. Guardalas en un lugar seguro y separado de tus copias. No las compartas por correo ni por chat.</p>
-<p id="phrase" style="font-size:18px;line-height:1.9;color:#ffe600;user-select:all"></p>
-<button id="doneKit" type="button">Ya las guardé</button></div>
+<form id="resetForm" hidden>
+<label id="sourceBox" hidden>Copia cifrada de EVÓ Health<input type="file" id="lostFile" accept=".evo"></label>
+<label id="oldBox" hidden>Contraseña actual del expediente<input id="oldPass" type="password" maxlength="256" autocomplete="current-password"></label>
+<div id="newBox">
+<label>Nueva contraseña del expediente<input id="newPass" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
+<label>Repetir contraseña<input id="confirmPass" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
+</div>
+<button id="secure" class="main">Guardar contraseña</button>
+<p role="status" id="reply"></p>
+</form>
+<details id="legacy" hidden><summary>Usar una clave de emergencia anterior</summary>
+<label>24 palabras ya guardadas<textarea id="words" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></label>
+<button id="useWords" type="button">Continuar</button></details>
+<button id="change" hidden type="button">Cambiar contraseña actual</button>
 </details>
 <main id="app" hidden>
 <nav aria-label="Expediente"><button id="home">Historial</button><button id="add">+ Registro</button><button id="graphs">Evolución</button></nav>
