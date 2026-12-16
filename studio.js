@@ -11,12 +11,12 @@
       if(confirm("¿Activar "+planName(r)+" en "+("AB"[slot-1])+"? "+planName(activePair()[slot-1])+" quedará guardada."))activatePlan(r,slot);
       return;
     }
-    const button=e.target.closest("#gymOpen,#gymAiOpen,[data-edit-plan]");
+    const button=e.target.closest("#gymOpen,[data-edit-plan]");
     if(!button)return;
     const source=Number(button.dataset.editPlan),r=Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=state.gymPlans?.[source];
     const items=customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...target(x)}));
-    gym.innerHTML=`<div class="line"><div><small>FUERZA / ${old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2>Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
-    <div class="split gym-tabs"><button aria-pressed="true" id="browse">Biblioteca</button><button id="aiTab">✦ Con IA</button><button id="editGym"></button></div>
+    gym.innerHTML=`<div class="line"><div><small>FUERZA / ${old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2 id="gymHeading">Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
+    <div class="split gym-tabs"><button aria-pressed="true" id="browse">Biblioteca</button><button id="aiTab">✦ Crear rutina con IA</button><button id="editGym"></button></div>
     <form id="gymAiForm" hidden></form><div id="finder"><input id="gymQ" type="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio">
     <div class="split"><select aria-label="Grupo muscular" id="muscle"><option value="">Todos los grupos</option>${options(EvoCatalog.map(x=>x.muscle))}</select>
     <select aria-label="Equipo" id="gear"><option value="">Todo el equipo</option>${options(EvoCatalog.map(x=>x.equipment))}</select></div><small id="gymCount"></small><div id="gymList"></div></div>
@@ -68,6 +68,7 @@
     });
     gym.onclose=stopAI;
     function openAI(){
+      $("gymHeading").textContent="Asistente de entrenamiento";
       $("finder").hidden=$("gymPlan").hidden=true;
       $("gymAiForm").hidden=false;
       $("browse").setAttribute("aria-pressed","false");
@@ -77,6 +78,7 @@
     }
     $("aiTab").onclick=openAI;
     function tab(edit){
+      $("gymHeading").textContent=edit?"Mi rutina":"Biblioteca de ejercicios";
       stopAI();
       $("gymAiForm").hidden=true;
       $("aiTab").setAttribute("aria-pressed","false");
@@ -91,7 +93,7 @@
       if(items.length&&activatePlan(r,Number($("gymSlot").value),plan))gym.close();
     };
     $("gymClose").onclick=()=>gym.close();
-    tab(!!old);if(button.id==="gymAiOpen")openAI();gym.showModal();
+    tab(!!old);gym.showModal();
   });
 
   // El material editorial permanece en IndexedDB. Solo se conserva el avance por identificador.
