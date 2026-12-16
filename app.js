@@ -538,7 +538,7 @@ function renderNow() {
     (id>3?'<small>'+esc(planName(id))+'</small>':planned===id?'<small>Programada</small>':'')+'</button>'
   ).join("")+'<button type="button" id="gymOpen" class="day"><b>＋ Crear rutina nueva</b></button>';
   const archive=[1,2,...planNumbers()].filter(r=>!pair.includes(r));
-  $("gymSaved").innerHTML='<details><summary>Rutinas guardadas · '+archive.length+'</summary>'+
+  $("gymSaved").innerHTML='<button id="gymAiOpen" type="button">✦ Crear rutina con IA</button><details><summary>Rutinas guardadas · '+archive.length+'</summary>'+
     (archive.length?'':'<p>Al cambiar A o B, tu rutina anterior quedará acá.</p>')+
     archive.map(r=>'<div><b>'+esc(planName(r))+'</b><p>'+routineEx(r).map(x=>esc(x.name)).join(" · ")+'</p><button data-activate="'+r+'" data-slot="1">Activar en A</button> <button data-activate="'+r+'" data-slot="2">Activar en B</button></div>').join("")+
     planNumbers().map(r=>'<button data-edit-plan="'+r+'">Crear variante de '+esc(planName(r))+'</button>').join("")+'</details>';
