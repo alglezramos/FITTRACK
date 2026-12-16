@@ -1,7 +1,7 @@
 // r137. Una sola instantánea autenticada. Ningún dato clínico se escribe en FitStore.
 const HealthVault = (() => {
   const limit = 32 * 1024 * 1024;
-  const types = ['Laboratorio','Diagnóstico por imágenes','Lesiones','Medicamentos','Documentos'];
+  const types = ['Laboratorio','Diagnóstico por imágenes','Lesiones','Medicamentos','Documentos','Composición corporal'];
   const encoder = new TextEncoder();
   const magic = encoder.encode('EVO-MED-1');
   function check(ok, msg='Formato de expediente no válido.') { if (!ok) throw Error(msg); }
@@ -30,6 +30,15 @@ const HealthVault = (() => {
     for (const r of data.items) {
       check(['id','kind','title','day','provider','zone','notes','schedule'].every(k=>text(r[k])));
       check(!unique.has(r.id) && r.id.length>0 && types.includes(r.kind) && /^\d{4}-\d\d-\d\d$/.test(r.day) && r.title.trim());
+      if(r.kind==='Composición corporal'){
+        check(r.metrics && typeof r.metrics==='object' && !Array.isArray(r.metrics) && Object.keys(r.metrics).length);
+        for(const [name,n] of Object.entries(r.metrics))check(['BodyMass','BodyFatPercentage','LeanBodyMass','BodyMassIndex','WaistCircumference','MuscleMass','Water'].includes(name)&&Number.isFinite(n)&&n>0&&(!['BodyFatPercentage','Water'].includes(name)||n<=100),'Revisá las mediciones corporales.');
+      }
+      if(r.kind==='Lesiones'){
+        if(r.region!=null)check(text(r.region));
+        if(r.phase!=null)check(['Activa','En recuperación','Resuelta','Sin clasificar'].includes(r.phase));
+        if(r.pain!=null)check(Number.isInteger(r.pain)&&r.pain>=0&&r.pain<=10,'El dolor debe estar entre 0 y 10.');
+      }
       unique.add(r.id);
       check(Array.isArray(r.files) && Array.isArray(r.values));
       for (const f of r.files) check(text(f.name) && text(f.data) && detect(un64(f.data))===f.type);

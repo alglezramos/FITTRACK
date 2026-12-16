@@ -16,7 +16,7 @@
   };
   const clean=()=>{
     for(const form of document.forms)form.reset();
-    for(const id of ['records','values','trend','metric','attached','verified','analysis','msg','reply','sent'])$(id).replaceChildren();
+    for(const id of ['dashboard','anatomy','records','values','trend','metric','attached','verified','analysis','msg','reply','sent'])$(id).replaceChildren();
     for(const id of ['search','checkFile','copyPass','copyRepeat'])$(id).value='';
     recovery=null;revoke(); clearTimeout(timer);session=null;model?.destroy();model=null;job++;
   };
@@ -196,7 +196,7 @@
     $('access').reset();$('recover').reset();
     $('gate').hidden=$('restore').hidden=true;$('app').hidden=$('lock').hidden=false;
     for(const k of ['allergies','surgeries','background'])$(k).value=v.data.profile[k];
-    show('home');
+    show('overview');
   }
   $('access').onsubmit=run(async()=>{
     const password=$('pass').value;
@@ -246,14 +246,18 @@
   });
   for(const k of V.types){$('kind').add(new Option(k,k));$('filter').add(new Option(k,k))}
   const localDay=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+  const panels=EvoHealthPanel({$,node,btn,show,fields,localDay,rangeLabel});
   function show(tab,record=null){
     job++;model?.destroy();model=null;$('ai').disabled=false;msg('');revoke();
     $('entry').reset();$('values').replaceChildren();$('analysis').textContent='';$('attached').textContent='';
     $('editor').querySelector('details').open=false;
-    for(const [name,panel] of [['home','timeline'],['add','editor'],['graphs','chart']]){
+    for(const [name,panel] of [['overview','dashboard'],['injuries','anatomy'],['home','timeline'],['add','editor'],['graphs','chart']]){
       $(panel).hidden=tab!==name;$(name).setAttribute('aria-pressed',String(name===tab));
     }
     editing=record;
+    $('dashboard').replaceChildren();$('anatomy').replaceChildren();
+    if(tab==='overview')panels.overview(session.data.items,job,n=>n===job&&!!session);
+    if(tab==='injuries')panels.map(session.data.items);
     if(tab==='home')render();
     if(tab==='graphs')chart();
     if(tab==='add'){
@@ -264,14 +268,16 @@
         $('attached').textContent=record.files.map(f=>f.name).join(' · ');
         record.values.forEach(addValue);
       }
-      $('kind').disabled=!!record?.values.length;
+      panels.fill(record);
+      $('kind').disabled=!!record?.values.length||['Lesiones','Composición corporal'].includes(record?.kind);
       fields();
     }
     window.scrollTo(0,0);
   }
-  for(const tab of ['home','add','graphs'])$(tab).onclick=()=>show(tab);
+  for(const tab of ['overview','injuries','home','add','graphs'])$(tab).onclick=()=>show(tab);
   $('cancel').onclick=()=>show('home');
   function fields(){
+    panels.fields();
     const lab=$('kind').value===V.types[0];
     $('labs').hidden=!lab;$('drug').hidden=$('kind').value!=='Medicamentos';
     for(const el of $('values').querySelectorAll('input'))el.disabled=!lab;
@@ -355,6 +361,7 @@
     const r={id:editing?.id||crypto.randomUUID(),files:[...(editing?.files||[])],values:[]};
     for(const k of ['kind','title','day','provider','zone','notes','schedule'])r[k]=$(k).value.trim();
     if($('drug').hidden)r.schedule='';
+    panels.collect(r);
     V.check(r.title,'Escribí el título.');
     if(!$('labs').hidden)for(const field of $('values').children){
       V.check($('checked').checked,'Confirmá los valores después de compararlos con el informe.');
@@ -370,7 +377,7 @@
       if(token!==job)return;
       const items=[r,...session.data.items.filter(i=>i.id!==r.id)];
       await commit({...session.data,items});
-      $('filter').value=$('search').value='';show('home');msg('Registro guardado en este dispositivo. Descargá una copia cifrada.');
+      $('filter').value=$('search').value='';show(r.kind==='Lesiones'?'injuries':r.kind==='Composición corporal'?'overview':'home');msg('Registro guardado en este dispositivo. Descargá una copia cifrada.');
     }finally{$('save').disabled=false}
   });
   function render(){
@@ -382,6 +389,7 @@
       const card=node('article');
       card.append(node('small',r.day+' · '+r.kind),node('h3',r.title));
       for(const s of [[r.zone,r.provider].filter(Boolean).join(' · '),r.notes,r.schedule])if(s)card.append(node('p',s));
+      panels.describe(card,r);
       for(const v of r.values){
         const line=node('p',v.name+' · '+v.value+' '+v.unit+(v.range?' (ref. '+v.range+')':''));
         markResult(line,v);card.append(line);

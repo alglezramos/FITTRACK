@@ -1,10 +1,12 @@
-const CACHE = "fittrack-r143-rutinas";
+const CACHE = "fittrack-r144-salud-mapa";
 const FILES = [
   "./",
   "./index.html",
   "./apple-health.html",
   "./salud.html",
   "./salud.js",
+  "./salud-panel.js",
+  "./salud-panel.css",
   "./correo-salud.js",
   "./expediente.js",
   "./style.css",

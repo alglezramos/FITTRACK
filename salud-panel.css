@@ -1,0 +1,39 @@
+nav[aria-label="Expediente"]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.health-head{margin:22px 0 14px}
+.health-head h2{margin:0;letter-spacing:-.6px}
+.health-head button{color:#ffe600;border-color:#665e26;background:#27271a}
+.body-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.body-tiles button{display:flex;flex-direction:column;gap:4px;justify-content:space-between;text-align:left;padding:14px 10px;background:#151b25;border-color:#2c3647;border-radius:15px}
+.body-tiles button[aria-pressed=true]{background:#25261b;border-color:#ffe600;color:#ffe600}
+.body-tiles strong{font-size:clamp(20px,3.4vw,28px);line-height:1.25;letter-spacing:-.8px}
+.body-tiles small{font-weight:500;font-size:12px}
+.body-tiles button[aria-pressed=true] small:first-child{color:#ffe600}
+#dashboard svg{max-height:174px}
+.health-pair,.map-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.health-pair button,.injury-entry button{display:block;margin-top:14px}
+.health-pair section{margin:4px 0}
+.map-layout section{padding:14px}
+.map-layout svg{display:block;height:min(54vh,475px);min-height:350px;max-width:100%;margin:auto}
+.map-layout path{fill:#46566c;stroke:#141820;stroke-width:1.2;cursor:pointer;transition:fill .15s}
+.map-layout .affected{fill:#ff757d}
+.map-layout .marked{fill:#59cbd2}
+.map-layout path:is(.chosen,:hover,:focus-visible){fill:#ffe600;outline:none;stroke:#111}
+.map-layout .map-key,.open-case{color:#ff959b}
+.map-layout .map-history{color:#59cbd2}
+.map-layout .map-key,.map-layout .map-history{display:block;font-size:13px}
+.view-switch{display:flex;gap:6px;margin-bottom:10px}
+.view-switch button{flex:1}
+.injury-entry{background:#0e131c;padding:12px;border-radius:12px}
+.injury-entry p{margin:6px 0}
+#composition,#lesion{margin-top:18px}
+#composition legend,#lesion legend{color:#ffe600;font-weight:700}
+@media(max-width:620px){
+  .body-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .health-pair,.map-layout{grid-template-columns:1fr;gap:6px}
+  .map-layout section{margin:6px 0}
+  .map-layout svg{height:340px}
+  nav[aria-label=Expediente]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  nav #add{grid-column:span 2}
+  .health-head h2{font-size:18px}
+  .health-head button{padding-inline:7px}
+}
