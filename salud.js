@@ -16,7 +16,7 @@
   };
   const clean=()=>{
     for(const form of document.forms)form.reset();
-    for(const id of ['records','values','trend','metric','attached','verified','analysis','msg'])$(id).replaceChildren();
+    for(const id of ['records','values','trend','metric','attached','verified','analysis','msg','phrase','recoveryStatus','sent'])$(id).replaceChildren();
     for(const id of ['search','checkFile'])$(id).value='';
     revoke(); clearTimeout(timer);session=null;model?.destroy();model=null;job++;
   };
@@ -57,6 +57,112 @@
       $('verified').textContent='';
     }finally{writing=false}
   }
+  let recoveryBusy=false;
+  function mode(){
+    const method=$('method').value;
+    $('newBox').hidden=method==='enroll';
+    $('wordsBox').hidden=method!=='words';
+    $('mailBox').hidden=!['mail','enroll'].includes(method);
+    $('currentBox').hidden=!session;
+    $('secure').textContent=method==='enroll'?'Verificar y activar recuperación':'Guardar nueva contraseña';
+    $('proof').value=$('words').value=$('sent').textContent=$('recoveryStatus').textContent='';
+    for(const id of ['oldPass','proof','words','address','newPass','confirmPass']){
+      $(id).disabled=!!$(id).closest('[hidden]');
+    }
+  }
+  function securityUI(active){
+    $('rescue').hidden=false;
+    $('rescue').open=false;
+    $('security').reset();$('security').hidden=false;
+    $('phrase').textContent='';$('kit').hidden=true;
+    $('restoreSource').hidden=!!(session||rev);
+    $('lostFile').value='';
+    $('method').replaceChildren();
+    if(session){
+      $('rescueTitle').textContent=active?'Recuperación activa · Cambiar contraseña':'Activar recuperación por correo';
+      $('method').add(new Option(active?'Renovar correo y 24 palabras':'Activar recuperación por correo','enroll'));
+      $('method').add(new Option('Cambiar contraseña','change'));
+      if(active)$('method').value='change';
+      $('recoveryAdvice').textContent='Usá tu contraseña actual. Al activar o renovar se generarán 24 palabras de emergencia. Descargá otra copia después. Las copias anteriores conservan sus accesos originales.';
+    }else{
+      $('rescueTitle').textContent=rev?'Olvidé mi contraseña':'Recuperar una copia sin contraseña';
+      $('recoveryAdvice').textContent=rev&&!active?'Este expediente todavía no tiene recuperación. Necesitás la contraseña actual para activarla.':'Elegí el correo usado al activar la recuperación o las 24 palabras guardadas. La contraseña de tu cuenta de EVÓ no cambia.';
+      $('security').hidden=!!rev&&!active;
+      $('method').add(new Option('Verificación por correo','mail'));
+      $('method').add(new Option('24 palabras de emergencia','words'));
+    }
+    mode();
+  }
+  $('method').onchange=mode;
+  $('doneKit').onclick=()=>{
+    $('phrase').textContent='';securityUI(true);
+    $('backups').open=true;$('backups').scrollIntoView();
+  };
+  function email(){
+    const address=$('address').value.trim().toLowerCase();
+    V.check(address && $('address').checkValidity(),'Indicá un correo válido.');
+    return address;
+  }
+  $('request').onclick=async()=>{
+    if(recoveryBusy)return;
+    $('request').disabled=true;
+    try{
+      const address=email();
+      $('sent').textContent='Solicitando el correo…';
+      await HealthMail.send(address);
+      $('sent').textContent='Si el correo está habilitado, recibirás un código o enlace de acceso. Revisá también el correo no deseado.';
+    }catch(err){$('sent').textContent=err.message}
+    finally{$('request').disabled=false}
+  };
+  $('security').onsubmit=async e=>{
+    e.preventDefault();
+    if(recoveryBusy||writing)return;
+    recoveryBusy=true;$('secure').disabled=true;
+    const method=$('method').value,old=$('oldPass').value,next=$('newPass').value;
+    const before=rev,was=session;
+    try{
+      $('recoveryStatus').textContent='Verificando…';
+      if(method!=='enroll'){
+        V.check(next=== $('confirmPass').value && next.trim().length>=12,'Usá dos contraseñas iguales de al menos 12 caracteres.');
+      }
+      const current=await transact();
+      V.check((current?.rev??null)===before,'La copia local cambió. Volvé a abrir el expediente.');
+      const file=current?.blob||$('lostFile').files[0];
+      V.check(file,'Primero elegí una copia .evo.');
+      let v,words;
+      if(was){
+        v=await V.open(file,old);
+        if(method==='enroll'){
+          const address=email();
+          if(!confirm('¿Habilitar la recuperación con '+address+'? Se reemplazarán los accesos de emergencia anteriores de este dispositivo.'))return;
+          const factor=await HealthMail.verify(address,$('proof').value);
+          words=V.phrase();
+          v=await V.enroll(v.data,old,factor,words);
+        }else v=await V.replacePassword(v,old,'pass',next);
+      }else{
+        V.check(await V.enabled(file),'La recuperación no se activó para este expediente. Usá la contraseña original.');
+        const secret=method==='words'?$('words').value:await HealthMail.verify(email(),$('proof').value);
+        v=await V.open(file,secret,method);
+        v=await V.replacePassword(v,secret,method,next);
+      }
+      V.check(rev===before && was===session,'Los datos cambiaron. Volvé a abrir el expediente.');
+      // Probar la nueva clave antes de reemplazar la única copia local.
+      await V.open(await V.seal(v,v.data),words?old:next);
+      V.check(rev===before && was===session,'Los datos cambiaron. Volvé a abrir el expediente.');
+      await commit(v.data,v);
+      unlock(v);
+      if(words){
+        $('phrase').textContent=words;
+        $('kit').hidden=false;$('security').hidden=true;$('rescue').open=true;
+        msg('Recuperación activada. Guardá las palabras y descargá una copia nueva.');
+      }else msg('Contraseña del expediente actualizada. Descargá una copia nueva.');
+    }catch(err){$('recoveryStatus').textContent=err.message}
+    finally{
+      if($('recoveryStatus').textContent==='Verificando…')$('recoveryStatus').textContent='';
+      $('oldPass').value=$('proof').value=$('words').value=$('newPass').value=$('confirmPass').value='';
+      recoveryBusy=false;$('secure').disabled=false;
+    }
+  };
   async function init(){
     V.check(window.top===window && crypto.subtle && crypto.randomUUID && window.indexedDB,'Abrí EVÓ directamente en un navegador actualizado con almacenamiento local y HTTPS.');
     db=await new Promise((resolve,reject)=>{
@@ -70,9 +176,10 @@
     $('again').hidden=$('warning').hidden=$('restore').hidden=!!rev;
     $('enter').textContent=rev?'Desbloquear':'Crear expediente';
     $('gate').hidden=false;
+    securityUI(await V.enabled(current?.blob));
   }
   function unlock(v){
-    session=v;touch();$('access').reset();$('recover').reset();
+    session=v;touch();securityUI(!!v.header);$('access').reset();$('recover').reset();
     $('gate').hidden=$('restore').hidden=true;$('app').hidden=$('lock').hidden=false;
     for(const k of ['allergies','surgeries','background'])$(k).value=v.data.profile[k];
     show('home');

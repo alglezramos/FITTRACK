@@ -1,10 +1,11 @@
-const CACHE = "fittrack-r137-expediente";
+const CACHE = "fittrack-r138-recuperacion";
 const FILES = [
   "./",
   "./index.html",
   "./apple-health.html",
   "./salud.html",
   "./salud.js",
+  "./correo-salud.js",
   "./expediente.js",
   "./style.css",
   "./app.js",

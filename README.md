@@ -1,6 +1,16 @@
+# EVÓ r138 · Recuperación opcional por correo
+
+En Perfil → Expediente médico, desbloqueá el expediente y abrí **Activar recuperación por correo**. Escribí la contraseña del expediente y el correo confirmado de tu cuenta EVÓ. Solicitá la verificación. Si recibís un enlace, copiá su dirección sin abrirlo y pegala solo en el campo de verificación de EVÓ. Si recibís un código, ingresalo allí. Al confirmar, guardá las 24 palabras que se muestran una sola vez, fuera del correo y separadas de las copias. Descargá y verificá una copia .evo nueva.
+
+- Olvidé mi contraseña permite elegir entre la verificación de correo o las palabras de emergencia. Desde otro navegador usá Recuperar una copia sin contraseña con el archivo .evo creado tras la activación.
+- Solo cambia la contraseña del expediente local. Las copias anteriores conservan los métodos de acceso del momento en que fueron creadas. Los expedientes de r137 necesitan su contraseña para activar el sistema. Sin archivo ni datos locales no hay documentos que recuperar.
+- Un acceso al correo vinculado junto al expediente cifrado permite restablecerlo. Protegé la cuenta con segundo factor. El cambio de correo requiere renovar la recuperación. La disponibilidad del envío depende de Supabase Auth y de su configuración SMTP.
+- La función evo-health-verify valida la prueba de un solo uso con Auth antes de consultar el factor aleatorio de esa cuenta y dirección. El servidor guarda el identificador de cuenta, un hash de la dirección y el factor. No registra el expediente ni su contraseña. La función no utiliza la sesión de sincronización y cierra la sesión temporal.
+- Pruebas con Node 22 o posterior mediante `node tests/salud.cjs` y `node tests/recuperacion.cjs`. El segundo comando simula las respuestas de correo.
+
 # EVÓ r137 · Expediente médico local
 
-Abrí **Perfil → 9 · EVÓ Health → Abrir expediente**. Creá una contraseña exclusiva de al menos 12 caracteres. Conservá esa contraseña separada de la copia. No hay recuperación de contraseña.
+Abrí **Perfil → 9 · EVÓ Health → Abrir expediente**. Creá una contraseña exclusiva de al menos 12 caracteres. Conservá esa contraseña separada de la copia. Las copias creadas sin activar la recuperación requieren su contraseña original.
 
 - En **+ Registro** se pueden adjuntar PDF, JPG o PNG (12 MB por archivo, aproximadamente 24 MB de adjuntos en total). En **Historial** podés filtrar, editar, descargar originales y eliminar registros.
 - En **Laboratorio** se pueden cargar valores manualmente o leer líneas como «Glucosa 92 mg/dL». El asistente opcional usa LanguageModel del navegador si admite entradas locales. Para PDF, pegar texto. Para fotos, elegir una sola imagen compatible. Revisar las unidades y decimales con el original. Los gráficos separan unidades y parámetros. No hay interpretación clínica.
