@@ -86,10 +86,11 @@ const HealthVault = (() => {
     return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(slot.iv),additionalData:encoder.encode(kind)},key,un64(slot.box)));
   }
   async function enroll(data,password,factor,words){
-    check(/^[a-f0-9]{64}$/.test(factor) && words.split(' ').length===24);
+    check(/^[a-f0-9]{64}$/.test(factor) && (!words || words.split(' ').length===24));
     const raw=random(32);
     try{
-      const header={pass:await wrap(raw,password,'pass'),mail:await wrap(raw,factor,'mail'),words:await wrap(raw,words,'words')};
+      const header={pass:await wrap(raw,password,'pass'),mail:await wrap(raw,factor,'mail')};
+      if(words)header.words=await wrap(raw,words,'words');
       return {key:await aes(raw),header,data};
     }finally{raw.fill(0)}
   }

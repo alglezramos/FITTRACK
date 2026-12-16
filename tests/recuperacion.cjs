@@ -1,7 +1,8 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const src=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 const V=new Function(src('expediente.js')+';return HealthVault')();
-const requests=[];
+const requests=[],saved=new Map();
+globalThis.localStorage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
 const mail=new Function('fetch',src('correo-salud.js')+';return HealthMail')(async(url,opts)=>{
   requests.push([url,JSON.parse(opts.body)]);
   return new Response(JSON.stringify({factor:'a'.repeat(64)}));
@@ -13,12 +14,22 @@ const mail=new Function('fetch',src('correo-salud.js')+';return HealthMail')(asy
   const old=await V.seal(original,original.data);
   const words=V.phrase();
   assert.equal(words.split(' ').length,24);
-  await mail.send(email);
-  assert.deepEqual(requests[0][1],{email,create_user:false});
-  const factor=await mail.verify(email,'123456');
-  await mail.verify(email,'https://ckfmysufhrtnzgnsxfdy.supabase.co/auth/v1/verify?type=magiclink&token='+'f'.repeat(64));
-  assert.equal(requests[2][1].hash,'f'.repeat(64));
-  await assert.rejects(mail.verify(email,'https://example.org/?token=f'));
+  await mail.send(email,'reset');
+  assert.equal(new URL(requests[0][0]).searchParams.get('redirect_to'),'https://alglezramos.github.io/FITTRACK/salud.html');
+  assert.equal(requests[0][1].code_challenge_method,'s256');
+  await assert.rejects(mail.exchange('bad'));
+  const code=crypto.randomUUID();
+  const {factor,action}=await mail.exchange(code);
+  assert.equal(requests[1][1].auth_code,code);
+  assert.equal(require('crypto').createHash('sha256').update(requests[1][1].code_verifier).digest('base64url'),requests[0][1].code_challenge);
+  assert.equal(action,'reset');
+  await assert.rejects(mail.exchange(code));
+  const linked=await V.enroll(original.data,pass,factor);
+  const savedCopy=await V.seal(linked,linked.data);
+  assert(!linked.header.words);
+  const viaEmail=await V.open(savedCopy,factor,'mail');
+  const renewed=await V.replacePassword(viaEmail,factor,'mail',next);
+  assert.deepEqual((await V.open(await V.seal(renewed,renewed.data),next)).data,original.data);
   const v=await V.enroll(original.data,pass,factor,words);
   const copy=await V.seal(v,v.data);
   assert(await V.enabled(copy));assert(!await V.enabled(old));
@@ -37,6 +48,6 @@ const mail=new Function('fetch',src('correo-salud.js')+';return HealthMail')(asy
     assert.deepEqual((await V.open(updated,words,'words')).data,v.data);
   }
   assert.deepEqual((await V.open(old,pass)).data,original.data);
-  assert.equal(requests.length,3);
+  assert.equal(requests.length,2);
   console.log('OK · Expediente original, migración, cambio, correo simulado, frase y recuperación de copias');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -16,9 +16,9 @@
   };
   const clean=()=>{
     for(const form of document.forms)form.reset();
-    for(const id of ['records','values','trend','metric','attached','verified','analysis','msg','phrase','recoveryStatus','sent'])$(id).replaceChildren();
+    for(const id of ['records','values','trend','metric','attached','verified','analysis','msg','reply','sent'])$(id).replaceChildren();
     for(const id of ['search','checkFile'])$(id).value='';
-    revoke(); clearTimeout(timer);session=null;model?.destroy();model=null;job++;
+    recovery=null;revoke(); clearTimeout(timer);session=null;model?.destroy();model=null;job++;
   };
   const lock=()=>{clean();$('app').hidden=$('lock').hidden=true;location.reload()};
   $('lock').onclick=lock;
@@ -57,112 +57,98 @@
       $('verified').textContent='';
     }finally{writing=false}
   }
-  let recoveryBusy=false;
-  function mode(){
-    const method=$('method').value;
-    $('newBox').hidden=method==='enroll';
-    $('wordsBox').hidden=method!=='words';
-    $('mailBox').hidden=!['mail','enroll'].includes(method);
-    $('currentBox').hidden=!session;
-    $('secure').textContent=method==='enroll'?'Verificar y activar recuperación':'Guardar nueva contraseña';
-    $('proof').value=$('words').value=$('sent').textContent=$('recoveryStatus').textContent='';
-    for(const id of ['oldPass','proof','words','address','newPass','confirmPass']){
-      $(id).disabled=!!$(id).closest('[hidden]');
-    }
-  }
+  const params=new URLSearchParams(location.search);
+  let code=params.get('code');
+  const failed=params.has('error') || /(?:^#|&)error=/.test(location.hash);
+  if(code||failed||location.hash)history.replaceState(null,'',location.pathname);
+  let recovery=null,expire,activeLink=false;
   function securityUI(active){
-    $('rescue').hidden=false;
-    $('rescue').open=false;
-    $('security').reset();$('security').hidden=false;
-    $('phrase').textContent='';$('kit').hidden=true;
-    $('restoreSource').hidden=!!(session||rev);
-    $('lostFile').value='';
-    $('method').replaceChildren();
-    if(session){
-      $('rescueTitle').textContent=active?'Recuperación activa · Cambiar contraseña':'Activar recuperación por correo';
-      $('method').add(new Option(active?'Renovar correo y 24 palabras':'Activar recuperación por correo','enroll'));
-      $('method').add(new Option('Cambiar contraseña','change'));
-      if(active)$('method').value='change';
-      $('recoveryAdvice').textContent='Usá tu contraseña actual. Al activar o renovar se generarán 24 palabras de emergencia. Descargá otra copia después. Las copias anteriores conservan sus accesos originales.';
-    }else{
-      $('rescueTitle').textContent=rev?'Olvidé mi contraseña':'Recuperar una copia sin contraseña';
-      $('recoveryAdvice').textContent=rev&&!active?'Este expediente todavía no tiene recuperación. Necesitás la contraseña actual para activarla.':'Elegí el correo usado al activar la recuperación o las 24 palabras guardadas. La contraseña de tu cuenta de EVÓ no cambia.';
-      $('security').hidden=!!rev&&!active;
-      $('method').add(new Option('Verificación por correo','mail'));
-      $('method').add(new Option('24 palabras de emergencia','words'));
-    }
-    mode();
-  }
-  $('method').onchange=mode;
-  $('doneKit').onclick=()=>{
-    $('phrase').textContent='';securityUI(true);
-    $('backups').open=true;$('backups').scrollIntoView();
-  };
-  function email(){
-    const address=$('address').value.trim().toLowerCase();
-    V.check(address && $('address').checkValidity(),'Indicá un correo válido.');
-    return address;
-  }
-  $('request').onclick=async()=>{
-    if(recoveryBusy)return;
-    $('request').disabled=true;
+    activeLink=active;
+    clearTimeout(expire);recovery=null;
+    $('rescue').hidden=false;$('rescue').open=false;
+    $('mailForm').reset();$('resetForm').reset();$('resetForm').hidden=true;
+    $('words').value=$('sent').textContent=$('reply').textContent='';
+    $('legacy').open=false;$('legacy').hidden=!!session||(!active&&!!rev);
+    $('change').hidden=!session;
+    $('rescueTitle').textContent=session?(active?'Correo de recuperación · Activo':'Activar recuperación por correo'):
+      rev?'Olvidé mi contraseña':'Recuperar una copia sin contraseña';
+    $('mailForm').hidden=!session&&!!rev&&!active;
+    $('advice').textContent=session?
+      (active?'Tu correo ya está vinculado. Para sustituirlo, verificá la nueva dirección.':'Activá el correo una vez para poder restablecer la contraseña. Abrí el enlace en este navegador y confirmá tu contraseña actual.'):
+      !active&&rev?'Este expediente todavía no tiene correo vinculado. Desbloquealo con tu contraseña para activarlo.':
+      'Te enviaremos un enlace para elegir una contraseña nueva. Abrilo en este mismo navegador, donde está tu expediente o tu copia .evo.';
     try{
-      const address=email();
-      $('sent').textContent='Solicitando el correo…';
-      await HealthMail.send(address);
-      $('sent').textContent='Si el correo está habilitado, recibirás un código o enlace de acceso. Revisá también el correo no deseado.';
+      const account=JSON.parse(localStorage.getItem('fittrack.data.v2.nube')||'{}');
+      if(!active)$('address').value=account.session?.user?.email||'';
+    }catch{}
+  }
+  $('mailForm').onsubmit=async e=>{
+    e.preventDefault();$('request').disabled=true;
+    try{
+      $('sent').textContent='Solicitando el enlace…';
+      await HealthMail.send($('address').value.trim().toLowerCase(),session?'enroll':'reset');
+      $('sent').textContent='Si el correo está habilitado, recibirás un enlace. Abrilo en este mismo navegador. Revisá también el correo no deseado.';
     }catch(err){$('sent').textContent=err.message}
     finally{$('request').disabled=false}
   };
-  $('security').onsubmit=async e=>{
+  function resetView(action,factor){
+    recovery={action,factor};
+    clearTimeout(expire);expire=setTimeout(()=>location.reload(),300000);
+    $('rescue').open=true;$('gate').hidden=$('restore').hidden=true;
+    $('mailForm').hidden=$('legacy').hidden=$('change').hidden=true;
+    $('resetForm').hidden=false;
+    $('sourceBox').hidden=!!rev;
+    $('newBox').hidden=action==='enroll';
+    $('oldBox').hidden=!['enroll','change'].includes(action);
+    $('rescueTitle').textContent=action==='enroll'?'Confirmá tu correo':'Elegí tu nueva contraseña';
+    $('advice').textContent=action==='enroll'?'Ingresá tu contraseña actual para vincular el correo. Guardá una nueva copia al terminar.':'Este cambio solo afecta el expediente médico. Usá al menos 12 caracteres.';
+    $('secure').textContent=action==='enroll'?'Activar recuperación':'Guardar nueva contraseña';
+    $('reply').textContent='';
+  }
+  $('change').onclick=()=>resetView('change',null);
+  $('useWords').onclick=()=>{if($('words').value.trim())resetView('words',$('words').value)};
+  $('resetForm').onsubmit=async e=>{
     e.preventDefault();
-    if(recoveryBusy||writing)return;
-    recoveryBusy=true;$('secure').disabled=true;
-    const method=$('method').value,old=$('oldPass').value,next=$('newPass').value;
-    const before=rev,was=session;
+    if(!recovery||writing||$('secure').disabled)return;
+    const {action,factor}=recovery,before=rev;
+    $('secure').disabled=true;
     try{
-      $('recoveryStatus').textContent='Verificando…';
-      if(method!=='enroll'){
-        V.check(next=== $('confirmPass').value && next.trim().length>=12,'Usá dos contraseñas iguales de al menos 12 caracteres.');
-      }
-      const current=await transact();
-      V.check((current?.rev??null)===before,'La copia local cambió. Volvé a abrir el expediente.');
-      const file=current?.blob||$('lostFile').files[0];
-      V.check(file,'Primero elegí una copia .evo.');
-      let v,words;
-      if(was){
-        v=await V.open(file,old);
-        if(method==='enroll'){
-          const address=email();
-          if(!confirm('¿Habilitar la recuperación con '+address+'? Se reemplazarán los accesos de emergencia anteriores de este dispositivo.'))return;
-          const factor=await HealthMail.verify(address,$('proof').value);
-          words=V.phrase();
-          v=await V.enroll(v.data,old,factor,words);
-        }else v=await V.replacePassword(v,old,'pass',next);
+      const old=$('oldPass').value,next=$('newPass').value;
+      const current=await transact(),file=current?.blob||$('lostFile').files[0];
+      V.check((current?.rev??null)===before,'El expediente cambió en otra pestaña. Volvé a abrirlo.');
+      V.check(file,'Elegí la copia .evo para restaurar.');
+      $('reply').textContent='Verificando…';
+      let v;
+      if(action==='enroll'){
+        V.check(current,'Abrí el enlace en el navegador del expediente original.');
+        const original=await V.open(file,old);
+        v=await V.enroll(original.data,old,factor);
       }else{
-        V.check(await V.enabled(file),'La recuperación no se activó para este expediente. Usá la contraseña original.');
-        const secret=method==='words'?$('words').value:await HealthMail.verify(email(),$('proof').value);
-        v=await V.open(file,secret,method);
-        v=await V.replacePassword(v,secret,method,next);
+        V.check(next===$('confirmPass').value && next.trim().length>=12,'Las contraseñas deben coincidir y tener al menos 12 caracteres.');
+        const kind=action==='words'?'words':action==='change'?'pass':'mail';
+        const secret=action==='change'?old:factor;
+        const opened=await V.open(file,secret,kind);
+        v=await V.replacePassword(opened,secret,kind,next);
       }
-      V.check(rev===before && was===session,'Los datos cambiaron. Volvé a abrir el expediente.');
-      // Probar la nueva clave antes de reemplazar la única copia local.
-      await V.open(await V.seal(v,v.data),words?old:next);
-      V.check(rev===before && was===session,'Los datos cambiaron. Volvé a abrir el expediente.');
-      await commit(v.data,v);
-      unlock(v);
-      if(words){
-        $('phrase').textContent=words;
-        $('kit').hidden=false;$('security').hidden=true;$('rescue').open=true;
-        msg('Recuperación activada. Guardá las palabras y descargá una copia nueva.');
-      }else msg('Contraseña del expediente actualizada. Descargá una copia nueva.');
-    }catch(err){$('recoveryStatus').textContent=err.message}
-    finally{
-      if($('recoveryStatus').textContent==='Verificando…')$('recoveryStatus').textContent='';
-      $('oldPass').value=$('proof').value=$('words').value=$('newPass').value=$('confirmPass').value='';
-      recoveryBusy=false;$('secure').disabled=false;
-    }
+      await V.open(await V.seal(v,v.data),action==='enroll'?old:next);
+      V.check(before===rev && recovery,'El expediente cambió. Volvé a abrirlo.');
+      await commit(v.data,v);unlock(v);
+      msg((action==='enroll'?'Correo vinculado.':'Contraseña actualizada.')+' Descargá una nueva copia cifrada.');
+    }catch(err){$('reply').textContent=err.message}
+    finally{$('secure').disabled=false}
   };
+  async function linkEntry(){
+    if(failed){msg('El enlace venció o ya fue utilizado. Pedí uno nuevo.',true);return}
+    if(!code)return;
+    try{
+      msg('Verificando enlace…');
+      const response=await HealthMail.exchange(code);
+      V.check(response.action!=='enroll'||rev,'Abrí el enlace en el navegador de tu expediente.');
+      V.check(response.action==='enroll'||!rev||activeLink,'Este expediente aún no tiene correo de recuperación.');
+      msg('');resetView(response.action,response.factor);
+    }catch(err){msg(err.message,true)}
+    finally{code=null}
+  }
   async function init(){
     V.check(window.top===window && crypto.subtle && crypto.randomUUID && window.indexedDB,'Abrí EVÓ directamente en un navegador actualizado con almacenamiento local y HTTPS.');
     db=await new Promise((resolve,reject)=>{
@@ -177,6 +163,7 @@
     $('enter').textContent=rev?'Desbloquear':'Crear expediente';
     $('gate').hidden=false;
     securityUI(await V.enabled(current?.blob));
+    await linkEntry();
   }
   function unlock(v){
     session=v;touch();securityUI(!!v.header);$('access').reset();$('recover').reset();
