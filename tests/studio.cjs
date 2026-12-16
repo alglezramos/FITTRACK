@@ -32,3 +32,17 @@ assert.equal(restored.gymPlans[5].name,'Pierna');
 assert.throws(()=>FitCore.validateStrength({...restored,gymActive:[1,2,4]}));
 assert.throws(()=>FitCore.validateStrength({...restored,gymActive:[6,6]}));
 console.log('OK · Restauración con tres rutinas personalizadas y dos activas');
+// Todas las fichas, incluso las de rutinas guardadas, deben poder abrir una imagen local.
+const offline=fs.readFileSync(__dirname+'/../sw.js','utf8');
+const crypto=require('node:crypto'),hashes=new Set();
+for(const x of EvoCatalog){
+  assert.ok(x.image && x.image.startsWith('assets/'),x.name);
+  assert.ok(offline.includes('"./'+x.image+'"'),x.image);
+  const file=fs.readFileSync(__dirname+'/../'+x.image);
+  assert.ok(file.length>1000,x.image);
+  hashes.add(crypto.createHash('sha256').update(file).digest('hex'));
+}
+assert.equal(hashes.size,100);
+assert.equal(EvoTrain.list()[0].image,'assets/gym/02.webp');
+assert.equal(exById('custom-4-gym-01').image,'assets/gym/01.webp');
+console.log('OK · 100 imágenes distintas, caché y rutinas personalizadas');

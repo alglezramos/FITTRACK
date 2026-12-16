@@ -30,8 +30,8 @@
       const found=EvoCatalog.filter(x=>(!$("gear").value||x.equipment===$("gear").value)&&
         (!$("muscle").value||x.muscle===$("muscle").value)&&normalize([x.name,x.muscle,x.equipment].join(" ")).includes(normalize($("gymQ").value.trim())));
       $("gymCount").textContent=found.length+" de 100 ejercicios";
-      $("gymList").innerHTML=found.map(x=>`<div class="line card"><details><summary><small>${x.muscle} · ${x.equipment}</small>${esc(x.name)}</summary>
-        ${x.image?`<img alt="" loading="lazy" src="${x.image}">`:""}<p>${esc(x.how)}</p></details>
+      $("gymList").innerHTML=found.map(x=>`<div class="line card"><details><summary class="gym-label"><img width="64" height="64" alt="" loading="lazy" decoding="async" src="${x.image}"><span><small>${x.muscle} · ${x.equipment}</small>${esc(x.name)}</span></summary>
+        <img class="gym-guide" alt="${esc(x.name)}" loading="lazy" decoding="async" src="${x.image}"><p>${esc(x.how)}</p></details>
         <button data-pick="${x.id}" aria-label="Seleccionar ${esc(x.name)}" aria-pressed="${items.some(i=>i.key===x.id)}">${items.some(i=>i.key===x.id)?"✓":"＋"}</button></div>`).join("")||"<p>Probá con otro equipo o grupo.</p>";
       count();
     };
