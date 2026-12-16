@@ -1,0 +1,45 @@
+body #appTabs{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+@media(max-width:940px){body #appTabs button{flex-direction:column;gap:3px;min-width:0;padding-inline:0!important}body #appTabs button span{font-size:clamp(8px,2.45vw,12px)}}
+.view-academy main>.hero,.view-academy .evo-fab,.studio [hidden],.studio[hidden]{display:none!important}
+#gymOpen,.studio .line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gymOpen{background:var(--surface);color:var(--text);border:1px solid var(--line-strong);width:100%;padding:12px;margin:10px 0;font-size:14px;text-align:left}
+#gymOpen span,.studio small{color:var(--accent);font-size:12px;font-weight:700}
+#gymOpen span{text-align:right}
+.studio{color:var(--text);margin:12px auto;width:100%;max-width:760px;overflow-wrap:anywhere}
+dialog.studio{width:min(94vw,660px);height:88dvh;max-height:94dvh;margin:auto;background:var(--bg);border:1px solid var(--line-strong);border-radius:20px;padding:16px;overscroll-behavior:contain}
+dialog.studio::backdrop{background:#000b}
+body:has(dialog.studio[open]){overflow:hidden}
+.studio h2{font-size:26px;margin:0 0 8px;line-height:1.15}
+.studio .card{padding:14px;background:var(--surface);border-radius:14px;margin:10px 0;border:1px solid var(--line)}
+.studio .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.studio button,.studio input,.studio select{min-height:44px;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:10px;color:var(--text);padding:8px;min-width:0}
+.studio button{min-width:40px;font-size:14px;font-weight:650}
+.studio button:disabled{opacity:.4}
+.studio input,.studio select{width:100%;font-size:16px;margin:4px 0}
+.studio label,.studio p,.studio li{font-size:14px;color:var(--muted);margin:6px 0;min-width:0}
+.studio .cta,.studio button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.studio .cta{width:100%;margin-bottom:8px}
+.studio details{flex:1;min-width:0}
+.studio summary{display:block;cursor:pointer;font-weight:650;line-height:1.4}
+.studio summary::after{content:" ⌄";color:var(--muted)}
+.studio details[open]>summary::after{content:" ⌃"}
+.studio img{width:100%;max-width:260px;border-radius:10px}
+.studio small{display:block;letter-spacing:.05em;margin-bottom:4px}
+.studio h4{margin:14px 0 2px}
+.studio progress{display:block;margin-top:8px;width:100%;accent-color:var(--accent)}
+#gymRows .line{align-items:flex-end;gap:5px}
+#gymRows button{margin-bottom:10px}
+#gymRows input{padding:4px}
+@media(max-width:360px){dialog.studio{padding:10px}.studio .card{padding:9px}.studio button{min-width:34px}}
+body #days #gymOpen{margin:0;border:1px solid var(--accent);background:transparent;color:var(--accent);text-align:center}
+#gymSaved>div{display:flex;gap:8px;margin:8px 0}
+#gymSaved button{background:var(--surface);color:var(--text);border:1px solid var(--line-strong);min-height:44px}
+#gymSaved button:first-child{flex:1;overflow-wrap:anywhere}
+#gymSaved button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+dialog.studio{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:none;border-radius:0;padding:max(20px,env(safe-area-inset-top)) max(14px,calc((100vw - 740px)/2)) max(32px,env(safe-area-inset-bottom))}
+dialog.studio>.split{position:sticky;top:0;background:var(--bg);z-index:2;padding:6px 0}
+#gymSaved summary{cursor:pointer;padding:8px 0;color:var(--muted);font-size:14px}
+#gymSaved details>div{border:1px solid var(--line);padding:12px;border-radius:12px;margin:8px 0}
+#gymSaved p{color:var(--muted);font-size:13px}
+#gymSaved button{margin:3px}
+#days .day small,#gymSaved{overflow-wrap:anywhere;max-width:100%;white-space:normal}

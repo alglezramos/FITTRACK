@@ -17,7 +17,7 @@
   const clean=()=>{
     for(const form of document.forms)form.reset();
     for(const id of ['records','values','trend','metric','attached','verified','analysis','msg','reply','sent'])$(id).replaceChildren();
-    for(const id of ['search','checkFile'])$(id).value='';
+    for(const id of ['search','checkFile','copyPass','copyRepeat'])$(id).value='';
     recovery=null;revoke(); clearTimeout(timer);session=null;model?.destroy();model=null;job++;
   };
   const lock=()=>{clean();$('app').hidden=$('lock').hidden=true;location.reload()};
@@ -25,15 +25,15 @@
   window.addEventListener('pagehide',clean);
   window.addEventListener('pageshow',e=>{if(e.persisted)lock()});
   const touch=()=>{
-    if(!session)return;
+    if(!session||session.direct)return;
     if(deadline && Date.now()>=deadline)return lock();
     deadline=Date.now()+300000;clearTimeout(timer);timer=setTimeout(lock,300000);
   };
   for(const event of ['pointerdown','keydown','input','scroll'])document.addEventListener(event,touch,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(session&&Date.now()>=deadline)lock()});
+  document.addEventListener('visibilitychange',()=>{if(session&&!session.direct&&Date.now()>=deadline)lock()});
 
   // Comprobar la revisión y guardar en la misma transacción evita pisar otra pestaña.
-  function transact(blob){
+  function transact(blob,deviceKey){
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('private',blob?'readwrite':'readonly');
       const store=tx.objectStore('private'),q=store.get('vault');
@@ -42,7 +42,7 @@
         value=q.result;
         if(!blob)return;
         if((value?.rev??null)!==rev){conflict=true;tx.abort();return}
-        value={rev:crypto.randomUUID(),blob};store.put(value,'vault');
+        value={rev:crypto.randomUUID(),blob,deviceKey};store.put(value,'vault');
       };
       tx.oncomplete=()=>resolve(value);
       tx.onabort=()=>reject(conflict?Error('Otra pestaña cambió el expediente. Volvé a abrirlo antes de guardar.'):tx.error||Error('No se pudo guardar.'));
@@ -52,7 +52,7 @@
     V.check(!writing,'Esperá a que termine el guardado.');writing=true;
     try{
       const blob=await V.seal(v,data);
-      const saved=await transact(blob);
+      const saved=await transact(blob,v.direct?v.key:undefined);
       rev=saved.rev;v.data=data;
       $('verified').textContent='';
     }finally{writing=false}
@@ -158,15 +158,42 @@
       request.onerror=()=>reject(Error('No se puede abrir el almacenamiento local en este navegador.'));
     });
     const current=await transact();rev=current?.rev??null;
-    $('gateTitle').textContent=rev?'Desbloquear expediente':'Creá tu expediente privado';
-    $('again').hidden=$('warning').hidden=$('restore').hidden=!!rev;
+    if(current?.deviceKey){
+      const opened=await V.open(current.blob,current.deviceKey);
+      unlock({...opened,direct:true});return;
+    }
+    $('direct').hidden=$('directInfo').hidden=!!rev;
+    $('access').hidden=!rev;
+    $('gateTitle').textContent=rev?'Desbloquear expediente anterior':'Creá tu expediente';
+    $('again').hidden=$('warning').hidden=true;$('restore').hidden=!!rev;
+    if(rev){
+      $('directInfo').hidden=false;
+      $('directInfo').textContent='Ingresá la contraseña anterior para descifrar tus datos. Después podrás activar el acceso directo en este navegador.';
+    }
     $('enter').textContent=rev?'Desbloquear':'Crear expediente';
     $('gate').hidden=false;
     securityUI(await V.enabled(current?.blob));
     await linkEntry();
   }
+  $('direct').onclick=run(async()=>{
+    V.check(!rev,'Ya hay un expediente.');
+    const v=await V.create(crypto.randomUUID());
+    v.direct=true;
+    await commit(v.data,v);unlock(v);
+  });
+  $('remember').onclick=run(async()=>{
+    V.check(session&&!session.direct,'Abrí tu expediente primero.');
+    if(!confirm('¿Permitir acceso directo? Cualquier persona que use este navegador podrá leer y modificar tu expediente, incluso sin contraseña de perfil. Usalo solo en un dispositivo personal.'))return;
+    const next={...session,direct:true};
+    await commit(next.data,next);unlock(next);
+  });
   function unlock(v){
-    session=v;touch();securityUI(!!v.header);$('access').reset();$('recover').reset();
+    clearTimeout(timer);deadline=0;session=v;touch();securityUI(!!v.header);
+    $('remember').hidden=$('rescue').hidden=!!v.direct;
+    $('directStatus').hidden=$('backupFields').hidden=!v.direct;
+    $('lock').textContent=v.direct?'Salir':'Bloquear';
+    $('lock').onclick=v.direct?()=>{clean();location.replace('./index.html')}:lock;
+    $('access').reset();$('recover').reset();
     $('gate').hidden=$('restore').hidden=true;$('app').hidden=$('lock').hidden=false;
     for(const k of ['allergies','surgeries','background'])$(k).value=v.data.profile[k];
     show('home');
@@ -193,12 +220,22 @@
   $('backup').onclick=run(async()=>{
     const current=await transact();
     V.check(current.rev===rev,'El expediente cambió. Volvé a abrirlo antes de descargar la copia.');
-    download(current.blob,'EVO-Health-'+new Date().toISOString().slice(0,10)+'.evo');
+    let copy=current.blob;
+    if(session.direct){
+      const password=$('copyPass').value;
+      V.check(password===$('copyRepeat').value,'Las claves de la copia deben coincidir.');
+      const v=await V.create(password);
+      copy=await V.seal(v,session.data);
+      $('copyPass').value=$('copyRepeat').value='';
+    }
+    download(copy,'EVO-Health-'+new Date().toISOString().slice(0,10)+'.evo');
     msg('Comprobá el archivo descargado con «Verificar una copia».');
   });
   $('checkFile').onchange=run(async()=>{
     $('verified').textContent='';msg('');
-    const result=await V.open($('checkFile').files[0],session.key);
+    const file=$('checkFile').files[0];$('checkFile').value='';
+    const result=await V.open(file,session.direct?$('copyPass').value:session.key);
+    $('copyPass').value=$('copyRepeat').value='';
     $('verified').textContent='Copia válida · '+result.data.items.length+' registros. '+
       (JSON.stringify(result.data)===JSON.stringify(session.data)?'Coincide con el expediente actual.':'Su contenido difiere del actual.');
     $('checkFile').value='';

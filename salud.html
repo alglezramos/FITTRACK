@@ -20,11 +20,13 @@ fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 <body>
 <header><a href="./index.html">‹ Volver a EVÓ</a><span class="brand">EVÓ HEALTH</span><button id="lock" hidden>Bloquear</button></header>
 <h1>Expediente médico</h1>
-<p>Privado en este navegador · Sin sincronización en la nube</p>
+<p>Solo en este navegador · Sin sincronización en la nube</p>
 <div role="status" id="msg"></div>
 <section id="gate" hidden>
 <h2 id="gateTitle"></h2>
 <p id="warning">Elegí una contraseña exclusiva de 12 caracteres o más. Guardala en tu gestor de contraseñas. Tras entrar, activá la recuperación por correo. Hasta entonces solo podrás acceder con esta contraseña.</p>
+<button id="direct" class="main" hidden>Crear expediente sin contraseña</button>
+<p id="directInfo" hidden>En un dispositivo personal podés usar acceso directo. Cualquier persona con acceso a este navegador podrá leer los documentos. La contraseña del perfil todavía no está activa.</p>
 <form id="access" autocomplete="off">
 <label>Contraseña del expediente<input type="password" id="pass" required minlength="12" maxlength="256" autocomplete="off"></label>
 <label id="again">Repetir contraseña<input type="password" id="repeat" maxlength="256" autocomplete="off"></label>
@@ -55,6 +57,8 @@ fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 <button id="change" hidden type="button">Cambiar contraseña actual</button>
 </details>
 <main id="app" hidden>
+<p id="directStatus" hidden>Acceso directo activo. Quien use este navegador podrá ver tus datos.</p>
+<button id="remember" type="button">Abrir sin contraseña en este navegador</button>
 <nav aria-label="Expediente"><button id="home">Historial</button><button id="add">+ Registro</button><button id="graphs">Evolución</button></nav>
 <div id="timeline">
 <details id="profile"><summary>Mi perfil médico</summary>
@@ -93,13 +97,16 @@ fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 <section id="chart" hidden><h2>Evolución de resultados</h2>
 <label>Parámetro y unidad<select id="metric"></select></label><div id="trend"></div></section>
 <details id="backups"><summary>Copia cifrada del expediente</summary><p>Esta copia incluye el perfil, los resultados y los archivos originales. Se descarga aparte de la copia habitual de EVÓ. Guardala en otro lugar privado.</p>
+<div id="backupFields" hidden><label>Clave solo para la copia descargada (mínimo 12 caracteres)<input id="copyPass" type="password" autocomplete="new-password"></label>
+<label>Repetí la clave para descargar una copia nueva<input id="copyRepeat" type="password" autocomplete="new-password"></label>
+<p>Guardá esta clave. La necesitarás para verificar o restaurar la copia. No se recupera por correo.</p></div>
 <button id="backup">Descargar copia cifrada</button>
-<label>Verificar una copia con la contraseña actual<input id="checkFile" type="file" accept=".evo"></label><p id="verified"></p></details>
+<label>Verificar una copia cifrada<input id="checkFile" type="file" accept=".evo"></label><p id="verified"></p></details>
 </main>
 <details id="restore" hidden><summary>Restaurar desde una copia cifrada</summary>
 <p>Solo se puede restaurar en un navegador sin expediente. Usá la contraseña con la que creaste la copia o, si activaste la recuperación antes de descargarla, elegí «Recuperar una copia» arriba.</p>
 <form id="recover"><label>Archivo .evo<input id="copy" type="file" accept=".evo" required></label>
 <label>Contraseña original<input id="original" type="password" minlength="12" required autocomplete="off"></label><button>Verificar y restaurar</button></form></details>
-<footer>Un expediente por navegador y dispositivo. El expediente se bloquea tras 5 minutos de inactividad. Borrar los datos del navegador o desinstalar la aplicación puede eliminar el historial local. Evitá la navegación privada.</footer>
+<footer>Un expediente por navegador y dispositivo. Con acceso directo no hay bloqueo por inactividad. Borrar los datos del navegador o desinstalar la aplicación puede eliminar el historial local. Evitá la navegación privada.</footer>
 <script src="expediente.js"></script><script src="correo-salud.js"></script><script src="salud.js"></script>
 </body></html>
