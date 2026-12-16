@@ -305,7 +305,19 @@
     const object = (v) => v && typeof v === "object" && !Array.isArray(v);
     const num = (v) => v === "" || v == null || Number.isFinite(Number(v));
     if (!object(s) || !object(s.weights) || !object(s.completed)) throw Error("Fuerza no válida");
-    if (!Number.isInteger(s.day) || s.day < 1 || s.day > 5 || !Number.isInteger(s.week) || s.week < 1 || s.week > 16)
+    const plans=s.gymPlans??{};
+    if(!object(plans)) throw Error("Biblioteca de rutinas no válida");
+    for(const [id,p] of Object.entries(plans)){
+      if(!Number.isSafeInteger(+id)||+id<4||String(+id)!==id||!object(p)||typeof p.name!=="string"||
+        !Array.isArray(p.items)||!p.items.length||p.items.length>100||
+        p.items.some(x=>!object(x)||typeof x.key!=="string"||!Number.isInteger(x.n)||x.n<1||x.n>20||
+          !Number.isInteger(x.reps)||x.reps<1||x.reps>200||(g.EvoCatalog&&!g.EvoCatalog.some(e=>e.id===x.key)))||
+        new Set(p.items.map(x=>x.key)).size!==p.items.length)throw Error("Rutina guardada no válida");
+    }
+    if(s.gymActive!==undefined&&(!Array.isArray(s.gymActive)||s.gymActive.length!==2||
+      s.gymActive[0]===s.gymActive[1]||s.gymActive.some(n=>!Number.isSafeInteger(n)||(![1,2].includes(n)&&!plans[n]))))
+      throw Error("Se requieren dos rutinas activas distintas");
+    if (!Number.isInteger(s.day) || s.day < 1 || (s.day > 5 && !plans[s.day]) || !Number.isInteger(s.week) || s.week < 1 || s.week > 16)
       throw Error("Fuerza no válida: día o semana");
     for (const v of Object.values(s.weights))
       if (!num(v) || (v !== "" && v != null && (Number(v) < 0 || Number(v) > 2000))) throw Error("Peso de fuerza no válido");
