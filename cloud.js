@@ -111,6 +111,10 @@
   const repair = (row, mine) => {
     let program = g.FitStore.splitGoals(row.program, mine.program);
     if (program && !program.yearGoals && mine.program?.yearGoals) program = { ...program, yearGoals: mine.program.yearGoals };
+    if(program && mine.program){
+      if(!program.evoChallenges && mine.program.evoChallenges) program={...program,evoChallenges:mine.program.evoChallenges};
+      if(window.EvoMissions&&(program.evoAwards||mine.program.evoAwards)) program={...program,evoAwards:EvoMissions.mergeAwards(program.evoAwards,mine.program.evoAwards)};
+    }
     return { ...row, program };
   };
   const push = async (data, expectedRev) => {
@@ -158,7 +162,7 @@
   const filled = (v) => v && typeof v === "object" && Object.keys(v).length > 0;
   const isEmpty = (d) => {
     const p = d.program || {}, s = d.strength || {};
-    return !(p.injuries || []).length && !(p.inbody || []).length && !filled(p.diary) && !(p.sessions || []).length && !filled(p.weeks) && !filled(s.sets) && !filled(s.weights) && !filled(s.completed) && !filled(s.completedDates);
+    return !filled(p.evoChallenges) && !filled(p.evoAwards) && !(p.injuries || []).length && !(p.inbody || []).length && !filled(p.diary) && !(p.sessions || []).length && !filled(p.weeks) && !filled(s.sets) && !filled(s.weights) && !filled(s.completed) && !filled(s.completedDates);
   };
 
   const syncOnce = async () => {
