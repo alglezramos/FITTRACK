@@ -639,8 +639,9 @@ const whoopExtra = (w) => {
       recent = rows.filter((r) => r.week > 0 && r.actual !== null).at(-1);
     const current = recent ? recent.actual : initial;
     const pct = Math.max(0, Math.min(100, ((initial - current) / (initial - target)) * 100));
-    const sub = ["wellbeing", "history", "backup", "achievements"].includes(program.progressTab) ? program.progressTab : "panel";
-    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["achievements","Logros"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    const sub = ["wellbeing", "history", "backup", "achievements", "activity-calendar"].includes(program.progressTab) ? program.progressTab : "panel";
+    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["achievements","Logros"],["activity-calendar","Calendario"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    if(sub==='activity-calendar') return tabs+EvoActivityCalendar.render(program,state,today());
     if(sub==='achievements') return tabs+EvoAchievements.render(program,state,today());
     if(sub==='backup') return tabs+`<section id="sec-backup">${backup()}</section>`;
     if(!C.validDate(program.start))return tabs+'<article><p>Configura el inicio del programa para ver tu avance.</p><button data-open-settings>Configurar programa</button></article>';
@@ -745,6 +746,15 @@ const whoopExtra = (w) => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.goalHabit && (b.dataset.date || today()) > today()) return alert("Solo puedes marcar hoy o días anteriores.");
+    if (b.dataset.evoCal) {
+      const action = b.dataset.evoCal, value = b.dataset.evoVal || "";
+      if (EvoActivityCalendar.action(action, value, today())) {
+        show();
+        const target = [...root.querySelectorAll("[data-evo-cal]")].find(el => el.dataset.evoCal === action && (el.dataset.evoVal || "") === value && !el.disabled);
+        (target || root.querySelector("[data-evo-cal=day][aria-pressed=true]"))?.focus({preventScroll:true});
+      }
+      return;
+    }
     if (goals.click(b)) return;
     if (b.dataset.histOpen) {
       program.view = "home";
