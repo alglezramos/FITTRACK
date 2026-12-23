@@ -1,0 +1,19 @@
+name: EVÓ Live iOS
+on:
+  push:
+    branches: [evo-ios-live]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar zonas y compilar para simulador
+        working-directory: ios
+        run: |
+          swiftc Zone.swift Tests/main.swift -o "$RUNNER_TEMP/zones"
+          "$RUNNER_TEMP/zones"
+          xcodebuild -project EvoLive.xcodeproj -target EvoLive -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
