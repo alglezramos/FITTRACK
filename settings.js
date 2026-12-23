@@ -151,11 +151,9 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
       <p class="tiny subtle">Estimaciones de referencia; el balance real usa el gasto del Whoop. No sustituyen la indicación de un profesional de salud.</p>`;
   }
   function weekPlanHtml() {
-    const wp = C.weekPlan(getProgram());
-    const seg = (d, i) =>
-      `<div class="pf-seg" role="group" aria-label="Pesas del ${DOW[i].toLowerCase()}">${["—", "A", "B"]
-        .map((l, v) => `<button type="button" data-wp-r="${v}" data-i="${i}" aria-pressed="${d.r === v}" title="${v ? "Rutina " + l : "Sin pesas"}">${l}</button>`)
-        .join("")}</div>`;
+    const p=getProgram(), wp=window.fitWeekPlanDirect(p);
+    const opts=[{id:0,name:"Sin fuerza"},...window.fitRoutineOptions()];
+    const seg=(d,i)=>`<select class="pf-routine" data-wp="r" data-i="${i}" aria-label="Rutina del ${DOW[i].toLowerCase()}">${opts.map(o=>`<option value="${o.id}" ${d.r===o.id?"selected":""}>${escape(o.name)}</option>`).join("")}</select>`;
     return `<div class="pf-week">${wp
       .map(
         (d, i) => `<div class="pf-day${d.r || d.judo || d.minutes ? "" : " is-rest"}">
@@ -232,9 +230,10 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
     const wk = e.target.dataset && e.target.dataset.wp;
     if (wk) {
       const i = Number(e.target.dataset.i),
-        plan = C.weekPlan(p);
+        plan = window.fitWeekPlanDirect(p);
       if (!(i >= 0 && i < 7)) return;
-      if (wk === "r") plan[i].r = Math.max(0, Math.min(2, Number(e.target.value) || 0));
+      if(wk==="r"){const r=Number(e.target.value);if(r!==0&&!window.fitRoutineOptions().some(o=>o.id===r))return;plan[i].r=r;}
+      p.weekPlanDirect=true;
       if (wk === "judo") plan[i].judo = e.target.checked;
       if (wk === "minutes") plan[i].minutes = Math.max(0, Math.min(600, Math.round(Number(e.target.value) || 0)));
       p.weekPlan = plan;
@@ -267,20 +266,12 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
 
   $("settings")?.addEventListener("click", async (e) => {
     // r111: semana tipo con botones (rutina y judo).
-    const rb = e.target.closest("[data-wp-r]"),
-      jb = e.target.closest("[data-wp-judo]");
-    if (rb || jb) {
-      const p = getProgram(),
-        plan = C.weekPlan(p),
-        i = Number(rb ? rb.dataset.i : jb.dataset.wpJudo);
-      if (!(i >= 0 && i < 7)) return;
-      if (rb) plan[i].r = Math.max(0, Math.min(2, Number(rb.dataset.wpR) || 0));
-      else plan[i].judo = !plan[i].judo;
-      p.weekPlan = plan;
-      persist();
-      render();
-      rerender({ strength: true });
-      return;
+    const jb=e.target.closest("[data-wp-judo]");
+    if(jb){
+      const p=getProgram(),plan=window.fitWeekPlanDirect(p),i=Number(jb.dataset.wpJudo);
+      if(!(i>=0&&i<7))return;
+      plan[i].judo=!plan[i].judo;
+      p.weekPlanDirect=true;p.weekPlan=plan;persist();render();rerender({strength:true});return;
     }
     if (e.target.id !== "closeCycle") return;
     if (FitStore.isLocked()) return alert("No se puede cerrar el ciclo mientras los datos están bloqueados.");
