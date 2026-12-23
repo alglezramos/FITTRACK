@@ -402,11 +402,11 @@ const whoopExtra = (w) => {
     const i = (new Date(dt + "T12:00:00Z").getUTCDay() + 6) % 7;
     // r110: semana tipo de Perfil (por defecto L A · M B · X C · J A · V B); la rutina elegida en Entreno para esa fecha manda.
     const wp = C.weekPlan(program)[i],
-      L = "ABC"[wp.r - 1];
+      L = window.fitRoutineName?.(wp.r) || "Fuerza";
     const defaults = Array.from({ length: 7 });
     defaults[i] = {
       label: wp.r
-        ? "RUTINA " + L + " · Full body" + (wp.judo ? " + Judo" : wp.minutes ? " + Cardio" : "")
+        ? L + (wp.judo ? " + Judo" : wp.minutes ? " + Cardio" : "")
         : wp.judo
           ? "Judo"
           : wp.minutes
@@ -419,9 +419,9 @@ const whoopExtra = (w) => {
     };
     const plan = {...defaults[i],...(program.dayPlans || {})[dt]};
     const r = window.fitRoutineFor ? window.fitRoutineFor(dt) : plan.day;
-    if (r && r !== plan.day) {
+    if (r && (r !== plan.day || !(program.dayPlans || {})[dt]?.label)) {
       plan.day = r;
-      plan.label = (r>3 ? "Rutina personalizada" : "RUTINA " + "ABC"[r - 1] + " · Full body") + (plan.judo ? " + Judo" : plan.minutes ? " + Cardio" : "");
+      plan.label = (window.fitRoutineName?.(r) || "Fuerza") + (plan.judo ? " + Judo" : plan.minutes ? " + Cardio" : "");
     }
     return plan;
   }
