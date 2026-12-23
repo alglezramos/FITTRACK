@@ -93,42 +93,52 @@ window.createFitGoals = function ({ getProgram, persist, show, escape, today }) 
   };
 
   // ---------- Pestaña Metas ----------
+  // r152: el detalle de cada meta va plegado. Se recuerda cuáles están abiertas para que marcar algo no las cierre.
+  const openGoals = new Set();
+  document.addEventListener?.("toggle", (e) => {
+    const id = e.target?.dataset?.goalOpen;
+    if (id) openGoals[e.target.open ? "add" : "delete"](id);
+  }, true);
+  const delBtn = (g) => `<button type="button" class="quiet goal-del" data-goal-del="${escape(g.id)}" aria-label="Eliminar meta ${escape(g.name)}">Eliminar meta</button>`;
+  const more = (g, title, status, body) => `<details class="goal-more" data-goal-open="${escape(g.id)}" ${openGoals.has(g.id) ? "open" : ""}><summary><b>${title}</b><small>${status}</small></summary><div class="goal-more-body">${body}${delBtn(g)}</div></details>`;
   const renderBooks = (g) => {
     const books = g.books || [], done = books.filter((b) => b.end && inYear(b.end)), reading = books.filter((b) => !b.end);
     const expected = g.target * yearFrac();
     const pace = yearFrac() === 0 ? "Empieza el 1 de enero" : done.length >= expected ? `Vas al día (esperado ${fmt(expected)})` : `Vas detrás: esperado ${fmt(expected)}`;
     const book = (b) => `<li class="goal-book"><div><b>${escape(b.title)}</b>${b.author ? ` <small class="subtle">· ${escape(b.author)}</small>` : ""}${b.pages ? bar(b.page || 0, b.pages) : ""}<small class="tiny subtle">${b.pages ? `p. ${fmt(b.page || 0)} de ${fmt(b.pages)} · ${Math.round(pct(b.page || 0, b.pages))} %` : "Sin número de páginas"}${b.start ? " · desde " + short(b.start) : ""}</small></div>
       <form class="goal-inline" data-goal-page="${escape(g.id)}" data-book="${escape(b.id)}"><label>Página <input name="page" type="number" min="0" max="${b.pages || 20000}" inputmode="numeric" value="${b.page || ""}"></label><button type="submit">Guardar</button><button type="button" class="primary" data-goal-finish="${escape(g.id)}" data-book="${escape(b.id)}">Terminé</button><button type="button" class="quiet" data-goal-book-del="${escape(g.id)}" data-book="${escape(b.id)}" aria-label="Quitar ${escape(b.title)}">✕</button></form></li>`;
-    return `<div class="goal-head"><span>${escape(g.name)}</span><strong>${done.length} / ${g.target}</strong></div>${bar(done.length, g.target)}<p class="tiny subtle">${pace}</p>
-      ${reading.length ? `<ul class="goal-books">${reading.map(book).join("")}</ul>` : '<p class="tiny subtle">No estás leyendo ningún libro. Agrega el que empieces.</p>'}
+    return `<div class="goal-head"><span>${escape(g.name)}</span><strong>${done.length} / ${g.target}</strong></div>${bar(done.length, g.target)}
+      ${more(g, "Libros", reading.length ? `Leyendo: ${escape(reading[0].title)}${reading.length > 1 ? ` y ${reading.length - 1} más` : ""} · ${pace}` : pace, `${reading.length ? `<ul class="goal-books">${reading.map(book).join("")}</ul>` : '<p class="tiny subtle">No estás leyendo ningún libro. Agrega el que empieces.</p>'}
       <details class="goal-add"><summary>+ Agregar libro</summary><form data-goal-book-add="${escape(g.id)}" class="fields pf-grid"><label>Título <input name="title" maxlength="120" required></label><label>Autor <input name="author" maxlength="80"></label><label>Páginas <input name="pages" type="number" min="1" max="20000" inputmode="numeric"></label><button class="primary" type="submit">Agregar</button></form></details>
-      ${done.length ? `<details><summary>Terminados en ${G().year} (${done.length})</summary><ul class="tiny">${done.map((b) => `<li>${escape(b.title)}${b.author ? " · " + escape(b.author) : ""} · ${short(b.end)} <button type="button" class="quiet" data-goal-unfinish="${escape(g.id)}" data-book="${escape(b.id)}">Reabrir</button></li>`).join("")}</ul></details>` : ""}`;
+      ${done.length ? `<details><summary>Terminados en ${G().year} (${done.length})</summary><ul class="tiny">${done.map((b) => `<li>${escape(b.title)}${b.author ? " · " + escape(b.author) : ""} · ${short(b.end)} <button type="button" class="quiet" data-goal-unfinish="${escape(g.id)}" data-book="${escape(b.id)}">Reabrir</button></li>`).join("")}</ul></details>` : ""}`)}`;
   };
   const renderHabit = (g) => {
     const s = habitStats(g), t = today();
     const week = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6));
     const dots = week.map((d) => `<button type="button" class="goal-dot ${g.done[d] ? "on" : ""}" data-goal-habit="${escape(g.id)}" data-date="${d}" aria-pressed="${!!g.done[d]}" aria-label="${escape(g.name)} ${nice(d)}">${D(d).toLocaleDateString("es-CR", { weekday: "narrow" })}</button>`).join("");
     return `<div class="goal-head"><span>${g.icon || ""} ${escape(g.name)}</span><strong>${s.doneMonth} / ${s.dim} este mes</strong></div>${bar(s.doneMonth, s.dim)}
-      <div class="goal-dots">${dots}</div><p class="tiny subtle">Racha: ${s.streak} día${s.streak === 1 ? "" : "s"}${s.elapsed ? ` · ${G().year}: ${s.doneYear} de ${s.elapsed} días (${Math.round(pct(s.doneYear, s.elapsed))} %)` : ""}. Toca un día para marcarlo.</p>`;
+      <div class="goal-dots">${dots}</div>${more(g, "Racha", `${s.streak} día${s.streak === 1 ? "" : "s"}`, `<p class="tiny subtle">${s.elapsed ? `${G().year}: ${s.doneYear} de ${s.elapsed} días (${Math.round(pct(s.doneYear, s.elapsed))} %). ` : ""}Toca un día para marcarlo.</p>`)}`;
   };
   const renderRecurring = (g) => {
     const dates = (g.dates || []).slice().sort(), last = dates.at(-1), next = last ? addMonths(last, g.months) : null;
     const need = Math.max(1, Math.round(12 / g.months)), have = dates.filter(inYear).length;
     const state = !next ? `<span class="goal-tag warn">Sin registro: agenda la primera</span>` : next < today() ? `<span class="goal-tag warn">Vencida desde ${short(next)}</span>` : `<span class="goal-tag ok">Próxima: ${nice(next)}</span>`;
     return `<div class="goal-head"><span>${escape(g.name)} <small class="subtle">· cada ${g.months} meses</small></span><strong>${have} / ${need} en ${G().year}</strong></div>${bar(have, need)}
-      <p class="tiny">${state}${last ? ` <span class="subtle">· Última: ${nice(last)}</span>` : ""}</p>
+      ${more(g, "Citas", state, `${last ? `<p class="tiny subtle">Última: ${nice(last)}</p>` : ""}
       <form class="goal-inline" data-goal-visit="${escape(g.id)}"><label>Fecha <input name="date" type="date" value="${today()}" required></label><button type="submit">Registrar cita</button></form>
-      ${dates.length ? `<details><summary>Historial (${dates.length})</summary><ul class="tiny">${dates.slice().reverse().map((d) => `<li>${nice(d)} <button type="button" class="quiet" data-goal-visit-del="${escape(g.id)}" data-date="${d}">Quitar</button></li>`).join("")}</ul></details>` : ""}`;
+      ${dates.length ? `<details><summary>Historial (${dates.length})</summary><ul class="tiny">${dates.slice().reverse().map((d) => `<li>${nice(d)} <button type="button" class="quiet" data-goal-visit-del="${escape(g.id)}" data-date="${d}">Quitar</button></li>`).join("")}</ul></details>` : ""}`)}`;
   };
   const renderMilestones = (g) => {
     const st = g.steps || [], n = st.filter((s) => s.done).length, left = g.due ? daysLeft(g.due) : null;
+    const next = st.find((s) => !s.done);
+    const status = !next ? "✓ Cumplida" : `Sigue: ${escape(next.name)}${left == null ? "" : left >= 0 ? ` · ${left} días` : ` · vencida hace ${-left} días`}`;
     return `<div class="goal-head"><span>${escape(g.name)}</span><strong>${n} / ${st.length}</strong></div>${bar(n, st.length)}
-      <ol class="goal-steps">${st.map((s) => `<li class="${s.done ? "is-done" : ""}"><button type="button" class="goal-check" data-goal-step="${escape(g.id)}" data-step="${escape(s.id)}" aria-pressed="${!!s.done}" aria-label="${s.done ? "Desmarcar" : "Marcar"} ${escape(s.name)}">${s.done ? "✓" : ""}</button><span>${escape(s.name)}${s.done ? ` <small class="subtle">· ${short(s.done)}</small>` : ""}</span></li>`).join("")}</ol>
-      ${g.due ? `<p class="tiny subtle">Fecha límite: ${nice(g.due)}${n < st.length ? (left >= 0 ? ` · faltan ${left} días` : ` · vencida hace ${-left} días`) : " · ✓ Cumplida"}</p>` : ""}`;
+      ${more(g, "Hitos", status, `<ol class="goal-steps">${st.map((s) => `<li class="${s.done ? "is-done" : ""}"><button type="button" class="goal-check" data-goal-step="${escape(g.id)}" data-step="${escape(s.id)}" aria-pressed="${!!s.done}" aria-label="${s.done ? "Desmarcar" : "Marcar"} ${escape(s.name)}">${s.done ? "✓" : ""}</button><span>${escape(s.name)}${s.done ? ` <small class="subtle">· ${short(s.done)}</small>` : ""}</span></li>`).join("")}</ol>
+      ${g.due ? `<p class="tiny subtle">Fecha límite: ${nice(g.due)}</p>` : ""}`)}`;
   };
   const renderGoal = (g) => {
     const body = g.type === "books" ? renderBooks(g) : g.type === "habit" ? renderHabit(g) : g.type === "recurring" ? renderRecurring(g) : renderMilestones(g);
-    return `<div class="goal" id="goal-${escape(g.id)}">${body}<button type="button" class="quiet goal-del" data-goal-del="${escape(g.id)}" aria-label="Eliminar meta ${escape(g.name)}">Eliminar meta</button></div>`;
+    return `<div class="goal" id="goal-${escape(g.id)}">${body}</div>`;
   };
   const addForm = () => `<details class="goal-add pf-card"><summary>+ Nueva meta</summary><form id="goalAddForm" class="fields pf-grid">
       <label>Área <select name="area">${AREAS.map(([k, i, n]) => `<option value="${k}">${i} ${n}</option>`).join("")}</select></label>

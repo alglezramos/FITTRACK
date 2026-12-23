@@ -1,3 +1,7 @@
+# EVÓ r152 · Metas compactas
+
+En Metas, el detalle va plegado (hitos, libros, rachas y citas): a la vista quedan el avance y lo siguiente por hacer.
+
 # EVÓ r151 · Evolución de Mi cuerpo
 
 - Se mantiene el título **Músculo** y la aclaración de que los segmentos del InBody incluyen masa magra.

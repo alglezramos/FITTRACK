@@ -17,6 +17,19 @@
 .home-cols, .home-cols > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .home-cols > div > * { margin: 0; min-width: 0; }
 
+/* r152 · Metas con el detalle plegado. */
+.goal-area .goal { padding: 12px 0 4px; }
+.goal-area .goal-more { margin: 0; padding: 0; }
+.goal-more-body { display: grid; gap: 8px; padding: 4px 0 10px; }
+.goal-more-body > * { margin: 0; }
+.goal-check { display: grid; place-items: center; }
+.goal-more > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; }
+.goal-more > summary::-webkit-details-marker { display: none; }
+.goal-more > summary b { font-size: 14px; }
+.goal-more > summary small { color: var(--muted); font-size: 13px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.goal-more > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 auto; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg) translate(-2px, -2px); }
+.goal-more[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+
 @media (min-width: 900px) {
   header, main { max-width: 1120px; }
   /* El «+» acompaña al contenido en vez de irse al borde de la ventana. */
