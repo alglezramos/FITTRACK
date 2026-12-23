@@ -66,10 +66,11 @@
     const count=medals.filter(m=>m.done).length;
     return '<article class="evo-ach"><div class="evo-ach-head"><div><h3>Mis logros</h3><p class="tiny subtle">Tu actividad, ciclo tras ciclo.</p></div><strong>'+count+' / '+medals.length+'</strong></div>'+
       '<div class="evo-ach-track" role="progressbar" aria-label="Medallas desbloqueadas" aria-valuemin="0" aria-valuemax="'+medals.length+'" aria-valuenow="'+count+'"><i style="width:'+(100*count/medals.length)+'%"></i></div>'+
+      (g.EvoPerformance?g.EvoPerformance.renderExperience(totals.days,count):'')+
       '<div class="evo-ach-stats"><div><strong>'+totals.days+'</strong><small>Días activos</small></div><div><strong>'+streak+'</strong><small>Semanas seguidas</small></div><div><strong>'+longest+'</strong><small>Mejor racha semanal</small></div></div>'+
       '<p class="tiny subtle">Una semana cuenta con al menos un día de actividad. Los días de descanso no cortan la racha.</p>'+
       '<h4>Colección de medallas</h4><div class="evo-ach-grid">'+medals.map(m=>'<details class="evo-ach-medal '+(m.done?'is-earned':'')+'"><summary><span class="evo-ach-icon" aria-hidden="true">'+m.icon+'</span><b>'+escape(m.label)+'</b><small>'+(m.done?'Desbloqueada':fmt(Math.min(m.target,m.value))+' / '+fmt(m.target))+'</small></summary><div><p>'+fmt(m.value)+' / '+fmt(m.target)+' '+escape(m.unit)+'</p><div class="evo-ach-track"><i style="width:'+Math.min(100,100*m.value/m.target)+'%"></i></div></div></details>').join('')+'</div>'+
-      '<h4>Récords de actividad</h4><div class="evo-ach-stats evo-ach-records">'+[['Running','run','km'],['Natación','swim','km'],['Hiking / Rucking','hike','km'],['Duración','cardio','min']].map(([label,k,unit])=>'<div><strong>'+(records[k]?fmt(records[k])+' '+unit:'—')+'</strong><small>'+label+'</small></div>').join('')+'</div>'+
+      (g.EvoPerformance?g.EvoPerformance.renderRecords(program,strength,today):'')+
       '<p class="tiny subtle">Medallas y marcas calculadas a partir del historial disponible; se actualizan si corriges o eliminas registros. Las distancias de récord corresponden a una sola salida.</p></article>';
   }
   g.EvoAchievements={summarize,render};
