@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+require('../activity-calendar.js');
+const {collect,monthStats,monthInfo,shiftMonth,action,render}=globalThis.EvoActivityCalendar;
+const today='2026-12-23';
+const catalog=[{id:'x',name:'Press plano'}];
+const p={cycles:[{program:{sessions:[{id:'a',date:'2026-11-30',mode:'Nadar',distance:1000,unit:'m',minutes:30}],challenges:{1:{logs:[{id:'r',date:'2026-11-30',goal:'pullups',reps:15}]}}},strength:{completed:{'x-w1-d1':true},completedDates:{'x-w1-d1':'2026-11-30'}}}],sessions:[{id:'a',date:'2026-11-30',mode:'Nadar',distance:1000,unit:'m',minutes:30},{id:'b',date:'2026-12-14',mode:'Correr',distance:5,unit:'km',minutes:35},{id:'c',date:'2026-12-14',mode:'Judo',minutes:60},{id:'future',date:'2026-12-24',mode:'Correr',distance:99,unit:'km'}],challenges:{1:{logs:[{id:'r',date:'2026-11-30',goal:'pullups',reps:15},{id:'q',date:'2026-12-14',goal:'pushups',reps:25}]}}};
+const s={sets:{'custom-4-x-w1-d1':[{done:true,d:'2026-12-14'},{done:true,d:'2026-12-14'},{done:false,d:'2026-12-23'}]},archive:[{id:'x',date:'2026-12-14',sets:[{done:true}]}]};
+const old=JSON.stringify([p,s]);const days=collect(p,s,today,catalog);
+assert.equal(days.size,2);assert.equal(days.get('2026-11-30').cardio.length,1);assert.equal(days.get('2026-11-30').cardio[0].distance,1);assert.equal(days.get('2026-11-30').reps.length,1);assert.equal(days.get('2026-12-14').strength.size,1);assert.deepEqual(monthStats(days,'2026-12'),{active:1,strength:1,cardio:1,reps:1,minutes:95});assert.equal(JSON.stringify([p,s]),old);
+assert.equal(monthInfo('2028-02').count,29);assert.equal(monthInfo('2026-02').count,28);assert.equal(monthInfo('2026-12').offset,1);assert.equal(monthInfo('bad'),null);assert.equal(shiftMonth('2026-12',1),'2027-01');assert.equal(shiftMonth('2026-01',-1),'2025-12');
+globalThis.EXERCISES=catalog;
+assert.match(render(p,s,today),/Calendario de actividad/);
+assert.equal(action('month','1',today),false);assert.equal(action('day','2026-12-24',today),false);assert.equal(action('day','2026-12-14',today),true);
+let html=render(p,s,today);assert.match(html,/Press plano/);assert.match(html,/Correr · 35 min · 5 km/);assert.match(html,/Push-ups · 25 reps/);assert.match(html,/data-evo-val="2026-12-14" aria-pressed="true"/);
+assert.equal(action('filter','strength',today),true);html=render(p,s,today);assert.match(html,/Press plano/);assert(!html.includes('Correr · 35 min'));assert.equal(action('filter','all',today),true);
+assert.equal(action('month','-1',today),true);assert.equal(action('day','2026-11-30',today),true);assert.match(render(p,s,today),/Nadar · 30 min · 1 km/);
+assert.equal(action('today','',today),true);assert.match(render({}, {},today),/No hay actividades registradas/);
+console.log('PASS: historical cycles, dedup, units, strength per day, future date exclusion, leap year, month navigation, selection, filters, empty state, no mutations.');
