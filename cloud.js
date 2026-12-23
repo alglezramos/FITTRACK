@@ -158,7 +158,7 @@
   const filled = (v) => v && typeof v === "object" && Object.keys(v).length > 0;
   const isEmpty = (d) => {
     const p = d.program || {}, s = d.strength || {};
-    return !filled(p.diary) && !(p.sessions || []).length && !filled(p.weeks) && !filled(s.sets) && !filled(s.weights) && !filled(s.completed) && !filled(s.completedDates);
+    return !(p.injuries || []).length && !(p.inbody || []).length && !filled(p.diary) && !(p.sessions || []).length && !filled(p.weeks) && !filled(s.sets) && !filled(s.weights) && !filled(s.completed) && !filled(s.completedDates);
   };
 
   const syncOnce = async () => {

@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r150-cuerpo";
+const CACHE = "fittrack-r151-evolucion-cuerpo";
 const FILES = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const FILES = [
   "./layout.css",
   "./cuerpo.js",
   "./mi-cuerpo.js",
+  "./body-progress.js",
   "./mi-cuerpo.css",
   "./data.js",
   "./store.js",
