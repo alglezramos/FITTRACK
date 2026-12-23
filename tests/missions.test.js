@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');require('../activity-calendar.js');require('../achievements.js');require('../missions.js');const M=globalThis.EvoMissions;
+const today='2026-12-23';
+const p={start:'2026-12-01',cycles:[{program:{sessions:[{id:'a',date:'2026-11-30',mode:'Nadar',distance:1000,unit:'m',minutes:30},{id:'b',date:'2026-11-30',mode:'Correr',distance:5,unit:'km',minutes:30}]}}],sessions:[{id:'a',date:'2026-11-30',mode:'Nadar',distance:1000,unit:'m',minutes:30},{id:'c',date:'2026-12-23',mode:'Nadar',distance:2000,unit:'m',minutes:60},{id:'future',date:'2026-12-24',mode:'Nadar',distance:10000,unit:'m',minutes:60}]};
+let auto=M.create({name:'Nadar 3K',metric:'swim',target:3,start:'2026-11-01'},'mtest-auto1'), manual=M.create({name:'Mi <reto>',metric:'manual',unit:'visitas',target:5,start:'2026-12-01',end:'2026-12-31'},'mtest-manual');
+manual=M.addLog(manual,{date:today,value:5},today,'alog-test1');
+p.evoChallenges={[auto.id]:auto,[manual.id]:manual};const old=JSON.stringify(p), days=EvoActivityCalendar.collect(p,{},today);
+assert.equal(M.totals(days).cardioSessions,3);assert.equal(M.totals(days).cardioHours,2);assert.equal(M.progress(auto,days,today),3);assert.equal(M.progress({...auto,start:'2026-12-01'},days,today),2);assert.equal(M.progress({...auto,end:'2026-12-01'},days,today),1);assert.equal(M.progress(manual,days,today),5);
+assert.throws(()=>M.addLog(manual,{date:'2026-12-24',value:1},today,'alog-test2'));
+assert.throws(()=>M.create({name:'bad',metric:'manual',unit:'',target:1,start:today},'mtest-bad1'));
+assert.throws(()=>M.create({name:'bad',metric:'swim',target:-1,start:today},'mtest-bad2'));
+const awarded=M.newAwards(p,{},today);assert(awarded['badge-days-1']);assert(awarded['challenge-mtest-auto1']);assert(awarded['challenge-mtest-manual']);assert.equal(JSON.stringify(p),old);
+p.evoAwards=awarded;assert.equal(M.newAwards(p,{},today),null);M.validate(p);
+const cleared={...p,cycles:[],sessions:[],evoChallenges:{[auto.id]:{...auto,archived:true},[manual.id]:{...manual,logs:{}}}};assert.equal(M.newAwards(cleared,{},today),null);assert.match(M.history(cleared),/Nadar 3K/);assert.match(EvoAchievements.render(cleared,{},today),/Desbloqueada/);
+assert.match(M.render(p,{},today),/Mi &lt;reto&gt;/);assert.match(M.render(p,{},today),/Completado/);assert.match(M.render(cleared,{},today),/Medalla conservada/);
+const earlier={...awarded['badge-days-1'],date:'2026-12-01'};assert.equal(M.mergeAwards(awarded,{'badge-days-1':earlier})['badge-days-1'].date,'2026-12-01');
+assert.throws(()=>M.validate({evoAwards:{bad:{id:'bad'}}}));console.log('PASS: automatic and manual missions, dates, units, cumulative history, dedup, persistent awards, earliest-date merge, archive, escaping, validation and no mutations.');

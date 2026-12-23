@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r157-calendar";
+const CACHE = "fittrack-r160-missions";
 const FILES = [
   "./",
   "./index.html",
@@ -44,6 +44,8 @@ const FILES = [
   "./achievements.css",
   "./activity-calendar.js",
   "./activity-calendar.css",
+  "./missions.js",
+  "./missions.css",
   "./goals.js",
   "./progress-model.js",
   "./progress-ui.js",

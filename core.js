@@ -128,6 +128,7 @@
     const macrosOk = (f) => ["protein", "carbs", "fat", "fiber"].every((k) => f[k] == null || number(f[k], 0, 1000));
     if (!object(p) || !object(p.weeks) || !Array.isArray(p.sessions))
       throw Error("Estructura de copia no válida");
+    g.EvoMissions?.validate(p);
     if (p.dayPlans !== undefined) {
       if (!object(p.dayPlans)) throw Error('Plan diario inválido');
       for (const [dt, plan] of Object.entries(p.dayPlans))

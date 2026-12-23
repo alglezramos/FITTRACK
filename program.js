@@ -189,10 +189,16 @@ const whoopExtra = (w) => {
   }
   // r103: devuelve true solo si de verdad se guardó.
   const persist = () => {
+    const oldAwards = program.evoAwards;
     try {
+      if (!FitStore.isLocked() && window.EvoMissions) {
+        const awards = EvoMissions.newAwards(program,state,today());
+        if (awards) program.evoAwards = awards;
+      }
       FitStore.set("program", program);
       return true;
     } catch (e) {
+      if(oldAwards===undefined) delete program.evoAwards; else program.evoAwards=oldAwards;
       if (!e.conflict && !e.locked) alert("No se pudieron guardar los datos. Exporta una copia antes de cerrar.");
       return false;
     }
@@ -639,8 +645,9 @@ const whoopExtra = (w) => {
       recent = rows.filter((r) => r.week > 0 && r.actual !== null).at(-1);
     const current = recent ? recent.actual : initial;
     const pct = Math.max(0, Math.min(100, ((initial - current) / (initial - target)) * 100));
-    const sub = ["wellbeing", "history", "backup", "achievements", "activity-calendar"].includes(program.progressTab) ? program.progressTab : "panel";
-    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["achievements","Logros"],["activity-calendar","Calendario"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    const sub = ["wellbeing", "history", "backup", "achievements", "activity-calendar", "missions-personal"].includes(program.progressTab) ? program.progressTab : "panel";
+    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["achievements","Logros"],["missions-personal","Retos"],["activity-calendar","Calendario"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    if(sub==='missions-personal') return tabs+EvoMissions.render(program,state,today());
     if(sub==='activity-calendar') return tabs+EvoActivityCalendar.render(program,state,today());
     if(sub==='achievements') return tabs+EvoAchievements.render(program,state,today());
     if(sub==='backup') return tabs+`<section id="sec-backup">${backup()}</section>`;
@@ -684,6 +691,7 @@ const whoopExtra = (w) => {
   }
   function showNow() {
     syncCalendar();
+    if (!FitStore.isLocked() && ["achievements","missions-personal"].includes(program.progressTab) && program.view === "progress" && EvoMissions.newAwards(program,state,today())) persist();
     const setupWeight = document.getElementById("setupInitialWeight");
     if (setupWeight) setupWeight.value = program.initialWeight ?? "";
     const view = program.view;
@@ -746,6 +754,18 @@ const whoopExtra = (w) => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.goalHabit && (b.dataset.date || today()) > today()) return alert("Solo puedes marcar hoy o días anteriores.");
+    if (b.dataset.evoMission) {
+      if (FitStore.isLocked()) return;
+      const c=program.evoChallenges?.[b.dataset.missionId]; if(!c) return;
+      let next;
+      if(b.dataset.evoMission==="archive") next={...c,archived:!c.archived};
+      else if(b.dataset.evoMission==="remove-log"&&!c.archived&&Object.hasOwn(c.logs,b.dataset.logId)) {
+        if(!confirm("¿Quitar este registro del reto? La medalla, si ya fue obtenida, se conservará.")) return;
+        const logs={...c.logs};delete logs[b.dataset.logId];next={...c,logs};
+      }
+      if(next){const old=program.evoChallenges;program.evoChallenges={...old,[c.id]:next};if(!persist())program.evoChallenges=old;show();}
+      return;
+    }
     if (b.dataset.evoCal) {
       const action = b.dataset.evoCal, value = b.dataset.evoVal || "";
       if (EvoActivityCalendar.action(action, value, today())) {
@@ -952,6 +972,18 @@ const whoopExtra = (w) => {
     }
   });
   root.addEventListener("submit", (e) => {
+    if(e.target.id==="evoMissionForm"||e.target.hasAttribute("data-evo-mission-log")) {
+      e.preventDefault();if(FitStore.isLocked()||!e.target.checkValidity())return;
+      const old=program.evoChallenges, input=Object.fromEntries(new FormData(e.target));
+      try{
+        let c;
+        if(e.target.id==="evoMissionForm") { if(Object.keys(old||{}).length>=300)throw Error("Límite de retos personales alcanzado."); c=EvoMissions.create(input); }
+        else {const current=old?.[e.target.dataset.evoMissionLog];if(!current)return;c=EvoMissions.addLog(current,input,today());}
+        program.evoChallenges={...old,[c.id]:c};
+        if(!persist()){program.evoChallenges=old;return;}show();
+      }catch(err){program.evoChallenges=old;alert(err.message||"Revisa los datos del reto.");}
+      return;
+    }
     if (e.target.closest("[data-goal-book-add],[data-goal-page],[data-goal-visit],#goalAddForm")) {
       e.preventDefault();
       if (e.target.checkValidity()) goals.submit(e.target);
@@ -1132,5 +1164,9 @@ const whoopExtra = (w) => {
       render();
     }
   }
+  window.addEventListener("evo:saved",e=>{
+    if (e.detail?.part!=="strength") return;
+    setTimeout(()=>{if(!FitStore.isLocked()&&FitStore.get("program")===program&&EvoMissions.newAwards(program,state,today()))persist();},0);
+  });
   show();
 })();
