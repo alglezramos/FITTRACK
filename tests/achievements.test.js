@@ -1,0 +1,9 @@
+const assert=require('node:assert/strict');require('../achievements.js');const {summarize,render}=globalThis.EvoAchievements;
+const today='2026-12-23';
+const sample={cycles:[{program:{sessions:[{id:'a',date:'2026-12-07',mode:'Nadar',distance:1000,unit:'m',minutes:30}],challenges:{1:{logs:[{id:'r',date:'2026-12-07',goal:'pullups',reps:20}]}}},strength:{completed:{x:true},completedDates:{x:'2026-12-07'}}}],sessions:[{id:'a',date:'2026-12-07',mode:'Nadar',distance:1000,unit:'m',minutes:30},{id:'b',date:'2026-12-14',mode:'Correr',distance:5,unit:'km',minutes:35},{id:'c',date:'2026-12-22',mode:'Judo',minutes:60},{date:'2026-12-24',mode:'Correr',distance:99,unit:'km'}],challenges:{1:{logs:[{id:'r',date:'2026-12-07',goal:'pullups',reps:20},{id:'q',date:'2026-12-22',goal:'pushups',reps:25}]}}};
+const strength={sets:{x:[{done:true,d:'2026-12-22'},{done:false,d:'2026-12-23'}]},archive:[{date:'2026-12-14',sets:[{done:true,d:'2026-12-14'}]}]};
+const original=JSON.stringify([sample,strength]), v=summarize(sample,strength,today);
+assert.equal(v.totals.days,3);assert.equal(v.totals.strengthDays,3);assert.equal(v.totals.run,5);assert.equal(v.totals.swim,1);assert.equal(v.totals.cardio,125);assert.equal(v.totals.reps,45);assert.equal(v.totals.pullups,20);assert.equal(v.streak,3);assert.equal(v.longest,3);assert.equal(v.records.run,5);assert.equal(v.records.cardio,60);assert.equal(JSON.stringify([sample,strength]),original);
+assert.equal(summarize({}, {},today).totals.days,0);assert.equal(summarize(sample,strength,'2027-02-01').streak,0);
+assert.match(render(sample,strength,today),/Desbloqueada/);assert.match(render({}, {},today),/0 \/ 13/);assert.equal((render(sample,strength,today).match(/<details/g)||[]).length,13);
+console.log('PASS: archival, dedup, distance units, valid dates, streak, records, medals, empty data, no mutations.');
