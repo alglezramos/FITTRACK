@@ -307,7 +307,7 @@
     if (p.weekPlan !== undefined) {
       if (!Array.isArray(p.weekPlan) || p.weekPlan.length !== 7) throw Error("Semana tipo inválida");
       for (const d of p.weekPlan)
-        if (!object(d) || ![0, 1, 2, 3].includes(d.r) || typeof d.judo !== "boolean" || !number(Number(d.minutes) || 0, 0, 600)) throw Error("Día de la semana tipo inválido");
+        if (!object(d) || !(p.weekPlanDirect?Number.isSafeInteger(d.r)&&d.r>=0:[0,1,2,3].includes(d.r)) || typeof d.judo !== "boolean" || !number(Number(d.minutes) || 0, 0, 600)) throw Error("Día de la semana tipo inválido");
     }
     if (p.goals !== undefined) {
       if (!object(p.goals)) throw Error("Metas inválidas");
@@ -464,7 +464,7 @@
   ];
   function weekPlan(p) {
     const w = p && p.weekPlan;
-    const ok = Array.isArray(w) && w.length === 7 && w.every((d) => d && [0, 1, 2, 3].includes(d.r));
+    const ok = Array.isArray(w) && w.length === 7 && w.every((d) => d && (p.weekPlanDirect?Number.isSafeInteger(d.r)&&d.r>=0:[0,1,2,3].includes(d.r)));
     return (ok ? w : DEFAULT_WEEK).map((d) => ({ r: d.r, judo: !!d.judo, minutes: Number(d.minutes) || 0 }));
   }
   // r110: Perfil. Cálculos de referencia (no son indicación médica).
