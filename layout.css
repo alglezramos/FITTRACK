@@ -95,3 +95,13 @@
   #academy > .split { grid-template-columns: minmax(0, 1fr); }
   #academy #lessons > :first-child { margin-top: 0; }
 }
+
+/* r162 · selector de rutinas */
+#days{display:flex!important;align-items:center;gap:12px;overflow:visible!important;flex-wrap:wrap}
+#days .routine-picker{display:grid;gap:4px;flex:1;min-width:180px;color:var(--text)}
+#days .routine-picker select{width:100%;min-width:0;min-height:44px}
+#days .routine-picker small{color:var(--muted)}
+#days #gymOpen{align-self:center;min-width:0;white-space:normal;background:var(--accent);color:var(--accent-ink);border-color:transparent}
+#gymSaved:empty{display:none}
+.pf-day .pf-routine{min-width:0;width:100%;font-size:13px}
+@media(max-width:480px){#days .routine-picker{flex-basis:100%}#days #gymOpen{width:100%}.pf-day .pf-routine{grid-column:span 2}}
