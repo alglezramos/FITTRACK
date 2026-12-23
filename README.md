@@ -1,3 +1,7 @@
+# EVÓ r150 · Mi cuerpo en Perfil
+
+El muñequito vive en **Perfil → Mi cuerpo** con tres vistas: Dolor (dolores y lesiones por zona, en `program.injuries`), Grasa y Músculo (segmentos del último InBody que los tenga). `cuerpo.js` contiene la silueta; `mi-cuerpo.js`, la vista. El Expediente médico conserva sus lesiones cifradas en Historial y permite copiar título, zona, estado, dolor y fecha a Perfil con confirmación.
+
 # EVÓ r149 · Diseño para pantalla ancha
 
 `layout.css` se carga al final y reorganiza la app a partir de 900 px: Hoy, Comida y Metas en dos columnas, Perfil y Academia con el mismo ancho que las demás pestañas y cabecera de fecha compacta. En el celular se mantiene la distribución. La tira semanal toma la letra de cada fecha.

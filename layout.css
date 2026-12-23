@@ -69,9 +69,10 @@
   .wp-foot { margin-top: 4px; }
 
   /* Perfil: mismo ancho que el resto, con la identidad fija a la izquierda. */
-  #settings:not([hidden]) { max-width: none; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px 24px; align-items: start; }
+  #settings:not([hidden]) { max-width: none; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px 24px; align-items: start; }
   #settings > * { grid-column: 2; min-width: 0; }
-  #settings > #personalHead { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 76px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 17px; }
+  #settings > #profileSide { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; scrollbar-width: thin; }
+  #personalHead { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 17px; }
 
   /* Academia: mismos bordes; filtros a la izquierda y fichas a la derecha. */
   #academy { max-width: none; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px 24px; align-items: start; }

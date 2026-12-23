@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8');
-const panel=new Function(read('salud-panel')+';return EvoHealthPanel')();
+const panel=new Function(read('cuerpo')+read('salud-panel')+';return EvoHealthPanel')();
 const vault=new Function(read('expediente')+';return HealthVault')();
 const basic={id:'a',title:'Control',day:'2026-12-15',kind:'Composición corporal',metrics:{BodyMass:78,Water:55},files:[],provider:'Báscula',schedule:'',zone:'',notes:'',values:[]};
 const injury={...basic,kind:'Lesiones',id:'b',zone:'Hombro izquierdo',phase:'En recuperación',pain:0};

@@ -108,6 +108,13 @@
       })
     );
   }
+  // r150: dolores y lesiones del muñequito de Perfil.
+  const PHASES = ["Activa", "En recuperación", "Resuelta", "Sin clasificar"];
+  const injuryOk = (r) =>
+    !!r && typeof r === "object" && safeId(r.id) && validDate(r.day) && PHASES.includes(r.phase) &&
+    typeof r.region === "string" && r.region.length <= 40 && typeof r.title === "string" && r.title.length <= 80 &&
+    (r.notes == null || (typeof r.notes === "string" && r.notes.length <= 300)) &&
+    (r.pain == null || (Number.isInteger(r.pain) && r.pain >= 0 && r.pain <= 10));
   function validate(p) {
     const object = (v) => v && typeof v === "object" && !Array.isArray(v);
     const number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
@@ -337,6 +344,8 @@
     }
     if (p.inbody !== undefined && (!Array.isArray(p.inbody) || p.inbody.length > 500 || !p.inbody.every(inbodyOk) || new Set(p.inbody.map((r) => r.id)).size !== p.inbody.length))
       throw Error("Medición InBody no válida");
+    if (p.injuries !== undefined && (!Array.isArray(p.injuries) || p.injuries.length > 500 || !p.injuries.every(injuryOk) || new Set(p.injuries.map((r) => r.id)).size !== p.injuries.length))
+      throw Error("Registro de dolor o lesión no válido");
     if (p.supplement !== undefined) {
       const s = p.supplement;
       if (!object(s) || typeof s.name !== "string" || s.name.length > 80 || typeof s.dose !== "string" || s.dose.length > 120 || typeof s.show !== "boolean")
@@ -476,6 +485,8 @@
     validate,
     INBODY,
     inbodyOk,
+    injuryOk,
+    PHASES,
     validateStrength,
     safeId,
     goals,

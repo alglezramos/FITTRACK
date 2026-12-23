@@ -16,7 +16,7 @@
   };
   const clean=()=>{
     for(const form of document.forms)form.reset();
-    for(const id of ['dashboard','anatomy','records','values','trend','metric','attached','verified','analysis','msg','reply','sent'])$(id).replaceChildren();
+    for(const id of ['dashboard','records','values','trend','metric','attached','verified','analysis','msg','reply','sent'])$(id).replaceChildren();
     for(const id of ['search','checkFile','copyPass','copyRepeat'])$(id).value='';
     recovery=null;revoke(); clearTimeout(timer);session=null;model?.destroy();model=null;job++;
   };
@@ -251,13 +251,12 @@
     job++;model?.destroy();model=null;$('ai').disabled=false;msg('');revoke();
     $('entry').reset();$('values').replaceChildren();$('analysis').textContent='';$('attached').textContent='';
     $('editor').querySelector('details').open=false;
-    for(const [name,panel] of [['overview','dashboard'],['injuries','anatomy'],['home','timeline'],['add','editor'],['graphs','chart']]){
+    for(const [name,panel] of [['overview','dashboard'],['home','timeline'],['add','editor'],['graphs','chart']]){
       $(panel).hidden=tab!==name;$(name).setAttribute('aria-pressed',String(name===tab));
     }
     editing=record;
-    $('dashboard').replaceChildren();$('anatomy').replaceChildren();
+    $('dashboard').replaceChildren();
     if(tab==='overview')panels.overview(session.data.items,job,n=>n===job&&!!session);
-    if(tab==='injuries')panels.map(session.data.items);
     if(tab==='home')render();
     if(tab==='graphs')chart();
     if(tab==='add'){
@@ -274,7 +273,7 @@
     }
     window.scrollTo(0,0);
   }
-  for(const tab of ['overview','injuries','home','add','graphs'])$(tab).onclick=()=>show(tab);
+  for(const tab of ['overview','home','add','graphs'])$(tab).onclick=()=>show(tab);
   $('cancel').onclick=()=>show('home');
   function fields(){
     panels.fields();
@@ -377,7 +376,7 @@
       if(token!==job)return;
       const items=[r,...session.data.items.filter(i=>i.id!==r.id)];
       await commit({...session.data,items});
-      $('filter').value=$('search').value='';show(r.kind==='Lesiones'?'injuries':r.kind==='Composición corporal'?'overview':'home');msg('Registro guardado en este dispositivo. Descargá una copia cifrada.');
+      $('filter').value=$('search').value='';show(r.kind==='Composición corporal'?'overview':'home');msg('Registro guardado en este dispositivo. Descargá una copia cifrada.');
     }finally{$('save').disabled=false}
   });
   function render(){

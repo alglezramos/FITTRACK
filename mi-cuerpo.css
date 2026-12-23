@@ -1,0 +1,43 @@
+/* r150 · Muñequito de Perfil */
+#profileSide { display: grid; gap: 12px; min-width: 0; align-content: start; }
+#settings #bodyCard { background: var(--surface); border: 1px solid var(--line); border-radius: 17px; padding: 0; margin: 0; }
+#bodyCard > summary { cursor: pointer; padding: 14px 16px; font: 700 16px/1.3 Inter, system-ui; color: var(--text); }
+#bodyView { padding: 0 14px 14px; }
+#settings #bodyView button { min-height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: 650 13px Inter, system-ui; padding: 8px 10px; cursor: pointer; }
+#bodyView .bd-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#bodyView .bd-view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
+#settings #bodyView .bd-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#settings #bodyView .bd-view button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.bd-sides { display: flex; justify-content: space-between; margin: 10px 4px 0; font-size: 12px; color: var(--muted); }
+.bd-fig { display: block; width: 100%; height: min(46vh, 400px); min-height: 300px; margin: 0 auto 6px; }
+.bd-fig path { fill: #46566c; stroke: var(--surface); stroke-width: 1.4; cursor: pointer; transition: opacity .15s; outline: none; }
+.bd-fig path:hover { opacity: .8; }
+.bd-fig path.is-on, .bd-fig path:focus-visible { stroke: #ffe600; stroke-width: 2.6; }
+.bd-fig path[data-zone=""] { cursor: default; opacity: .55; }
+.bd-fig text { fill: var(--text); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; font-family: Inter, system-ui; }
+.bd-kg { font-size: 17px; font-weight: 750; }
+.bd-pct { font-size: 14px; }
+.bd-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.bd-key span { display: inline-flex; align-items: center; gap: 5px; }
+.bd-key i { width: 9px; height: 9px; border-radius: 50%; }
+#settings #bodyView .primary { width: 100%; }
+.bd-list-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; margin-top: 6px; font-size: 14px; }
+.bd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#settings #bodyView .bd-list button { width: 100%; text-align: left; }
+.bd-list b, .bd-list small { display: block; overflow-wrap: anywhere; }
+.bd-list small { color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
+.bd-scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.bd-scale i { flex: 1; height: 8px; border-radius: 9px; }
+#settings .bd-total { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.bd-total b { font-size: 18px; color: var(--text); }
+.bd-table { font-size: 13px; }
+.bd-table td:not(:first-child) { text-align: right; white-space: nowrap; }
+.bd-table .is-on td { color: var(--accent); font-weight: 700; }
+#bodyForm { display: grid; gap: 10px; margin-top: 12px; }
+#bodyForm label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+#bodyForm input:not([type="range"]), #bodyForm select { width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font-size: 16px; }
+#bodyForm input[type="range"] { width: 100%; accent-color: var(--accent); }
+#bdPain { color: var(--text); font-weight: 700; }
+.bd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-actions .primary { flex: 1 1 100%; }

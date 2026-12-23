@@ -59,9 +59,8 @@ fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 <main id="app" hidden>
 <p id="directStatus" hidden>Acceso directo activo. Quien use este navegador podrá ver tus datos.</p>
 <button id="remember" type="button">Abrir sin contraseña en este navegador</button>
-<nav aria-label="Expediente"><button id="overview">Resumen</button><button id="injuries">Mapa</button><button id="home">Historial</button><button id="add">+ Registro</button><button id="graphs">Evolución</button></nav>
+<nav aria-label="Expediente"><button id="overview">Resumen</button><button id="home">Historial</button><button id="add">+ Registro</button><button id="graphs">Evolución</button></nav>
 <div id="dashboard" hidden></div>
-<div id="anatomy" hidden></div>
 <div id="timeline">
 <details id="profile"><summary>Mi perfil médico</summary>
 <form id="info"><label>Antecedentes personales y familiares<textarea id="background" maxlength="5000"></textarea></label>
@@ -79,7 +78,7 @@ fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 <div class="grid"><label>Centro o especialista<input id="provider" maxlength="140"></label><label>Zona corporal o episodio<input id="zone" maxlength="140" placeholder="Hombro izquierdo"></label></div>
 <fieldset id="composition" hidden><legend>Composición corporal</legend><div id="measures" class="grid"></div><p>Completá solo las mediciones disponibles. Anotá la fuente en Centro o especialista.</p></fieldset>
 <fieldset id="lesion" hidden><legend>Seguimiento de lesión</legend>
-<label>Región en el mapa<select id="region"></select></label>
+<label>Zona del cuerpo<select id="region"></select></label>
 <div class="grid"><label>Estado<select id="phase"><option>Activa</option><option>En recuperación</option><option>Resuelta</option><option>Sin clasificar</option></select></label>
 <label>Dolor de 0 a 10 (opcional)<input type="number" min="0" max="10" step="1" id="pain"></label></div></fieldset>
 <label>Notas, indicaciones o seguimiento<textarea id="notes" maxlength="5000"></textarea></label>
@@ -115,5 +114,5 @@ fieldset output{grid-column:1/-1;font-size:14px;color:#b1bdcf}
 <form id="recover"><label>Archivo .evo<input id="copy" type="file" accept=".evo" required></label>
 <label>Contraseña original<input id="original" type="password" minlength="12" required autocomplete="off"></label><button>Verificar y restaurar</button></form></details>
 <footer>Un expediente por navegador y dispositivo. Con acceso directo no hay bloqueo por inactividad. Borrar los datos del navegador o desinstalar la aplicación puede eliminar el historial local. Evitá la navegación privada.</footer>
-<script src="expediente.js"></script><script src="correo-salud.js"></script><script src="salud-panel.js"></script><script src="salud.js"></script>
+<script src="expediente.js"></script><script src="correo-salud.js"></script><script src="cuerpo.js"></script><script src="salud-panel.js"></script><script src="salud.js"></script>
 </body></html>

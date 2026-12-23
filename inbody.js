@@ -1,7 +1,7 @@
 // r148: Expediente físico — mediciones InBody (composición corporal).
 // Es independiente del Expediente médico (salud.html): vive en program.inbody y se respalda y sincroniza
 // igual que el peso o las comidas. Los campos y sus límites están en FitCore.INBODY (core.js).
-window.createFitInbody = function ({ getProgram, persist, escape, today }) {
+window.createFitInbody = function ({ getProgram, persist, escape, today, onChange }) {
   const C = window.FitCore;
   const box = document.getElementById("inbodyCard");
   if (!box) return { render() {} };
@@ -122,7 +122,10 @@ window.createFitInbody = function ({ getProgram, persist, escape, today }) {
       if (persist() === false) {
         p.inbody = before;
         message = "⚠️ No se eliminó. Revisa el aviso de arriba.";
-      } else message = "Medición eliminada.";
+      } else {
+        message = "Medición eliminada.";
+        onChange?.();
+      }
     } else return;
     draw();
     if (editing !== null) box.querySelector("form")?.scrollIntoView({ block: "start" });
@@ -148,6 +151,7 @@ window.createFitInbody = function ({ getProgram, persist, escape, today }) {
       return;
     }
     editing = null;
+    onChange?.();
     message = `✓ InBody del ${nice(row.day)} guardado.`;
     draw();
   });

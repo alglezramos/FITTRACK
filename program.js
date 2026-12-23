@@ -1015,13 +1015,17 @@ const whoopExtra = (w) => {
     },
   });
   // r148: Expediente físico (InBody), separado del Expediente médico.
-  const inbodyUI = window.createFitInbody({ getProgram: () => program, persist, escape, today });
+  const inbodyUI = window.createFitInbody({ getProgram: () => program, persist, escape, today, onChange: () => bodyUI.render() });
+  // r150: muñequito de Perfil (dolor, grasa y músculo).
+  const bodyUI = window.createFitBody({ getProgram: () => program, persist, escape, today });
   settingsUI.render();
   inbodyUI.render();
+  bodyUI.render();
   window.__fitSettingsRender = () => {
     syncCalendar();
     settingsUI.render();
     inbodyUI.render();
+    bodyUI.render();
   };
   // Opciones: inicio y peso inicial, sin mezclar configuración con registros.
   document.getElementById("setupInitialWeight").addEventListener("change", (e) => {
