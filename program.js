@@ -639,8 +639,9 @@ const whoopExtra = (w) => {
       recent = rows.filter((r) => r.week > 0 && r.actual !== null).at(-1);
     const current = recent ? recent.actual : initial;
     const pct = Math.max(0, Math.min(100, ((initial - current) / (initial - target)) * 100));
-    const sub = ["wellbeing", "history", "backup"].includes(program.progressTab) ? program.progressTab : "panel";
-    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    const sub = ["wellbeing", "history", "backup", "achievements"].includes(program.progressTab) ? program.progressTab : "panel";
+    const tabs = `<nav class="subtabs" aria-label="Progreso">${[["panel","Tu avance"],["achievements","Logros"],["wellbeing","Bienestar"],["history","Historial"]].map(([k,l])=>`<button data-progress-tab="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</nav>`;
+    if(sub==='achievements') return tabs+EvoAchievements.render(program,state,today());
     if(sub==='backup') return tabs+`<section id="sec-backup">${backup()}</section>`;
     if(!C.validDate(program.start))return tabs+'<article><p>Configura el inicio del programa para ver tu avance.</p><button data-open-settings>Configurar programa</button></article>';
     if(sub==='history') return tabs+historyView();
