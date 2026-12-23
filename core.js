@@ -110,11 +110,17 @@
   }
   // r150: dolores y lesiones del muñequito de Perfil.
   const PHASES = ["Activa", "En recuperación", "Resuelta", "Sin clasificar"];
+  const controlOk = (r) => !!r && typeof r === "object" && !Array.isArray(r) && safeId(r.id) && validDate(r.day) && PHASES.includes(r.phase) &&
+    (r.pain === null || (Number.isInteger(r.pain) && r.pain >= 0 && r.pain <= 10)) &&
+    (r.notes == null || (typeof r.notes === "string" && r.notes.length <= 300)) &&
+    (r.recordedAt == null || (typeof r.recordedAt === "string" && r.recordedAt.length <= 30 && Number.isFinite(Date.parse(r.recordedAt))));
   const injuryOk = (r) =>
     !!r && typeof r === "object" && safeId(r.id) && validDate(r.day) && PHASES.includes(r.phase) &&
     typeof r.region === "string" && r.region.length <= 40 && typeof r.title === "string" && r.title.length <= 80 &&
     (r.notes == null || (typeof r.notes === "string" && r.notes.length <= 300)) &&
-    (r.pain == null || (Number.isInteger(r.pain) && r.pain >= 0 && r.pain <= 10));
+    (r.pain == null || (Number.isInteger(r.pain) && r.pain >= 0 && r.pain <= 10)) &&
+    (r.history === undefined || (Array.isArray(r.history) && r.history.length > 0 && r.history.length <= 500 &&
+      r.history.every(x => controlOk(x) && x.day >= r.day) && new Set(r.history.map(x => x.id)).size === r.history.length));
   function validate(p) {
     const object = (v) => v && typeof v === "object" && !Array.isArray(v);
     const number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;

@@ -1,3 +1,12 @@
+# EVÓ r151 · Evolución de Mi cuerpo
+
+- Se mantiene el título **Músculo** y la aclaración de que los segmentos del InBody incluyen masa magra.
+- Cada lesión admite controles fechados de dolor, estado y notas. Los registros anteriores se conservan; al agregar un control antiguo, el mapa sigue mostrando el más reciente por fecha. Los registros r150 se leen sin migración destructiva.
+- Intensidad desconocida en morado, cero dolor en azul y lesiones resueltas en turquesa. En una zona con varias lesiones activas se muestra la mayor intensidad conocida; el detalle conserva todos los registros.
+- Grasa y Músculo permiten seleccionar dos InBody, alternar Antes/Después sobre la silueta y comparar kg y puntos porcentuales por segmento. Los datos faltantes no se convierten en cero.
+- «Dónde se guarda» explica qué se respalda/sincroniza en Perfil y qué queda separado en el Expediente médico.
+- La primera sincronización reconoce los perfiles con solo lesiones o InBody como datos propios, para combinarlos en lugar de considerarlos vacíos.
+
 # EVÓ r150 · Mi cuerpo en Perfil
 
 El muñequito vive en **Perfil → Mi cuerpo** con tres vistas: Dolor (dolores y lesiones por zona, en `program.injuries`), Grasa y Músculo (segmentos del último InBody que los tenga). `cuerpo.js` contiene la silueta; `mi-cuerpo.js`, la vista. El Expediente médico conserva sus lesiones cifradas en Historial y permite copiar título, zona, estado, dolor y fecha a Perfil con confirmación.

@@ -170,3 +170,12 @@ test("r131: restaurar la copia buena no borra de la nube lo registrado después"
   await sync(again);
   assert.deepEqual(J(cloud.row.program.sessions.map((s) => s.id)).sort(), ["a", "run7"]);
 });
+
+test('primer enlace conserva lesiones e InBody aunque no existan entrenamientos o comidas locales', async () => {
+  const cloud=fakeCloud({program:{diary:{'2026-12-23':{steps:42}}},strength:{},cloud_rev:1,updated_at:later(-5000)});
+  const ctx=device({program:{diary:{},injuries:[{id:'inj1',day:'2026-12-01',pain:null}],inbody:[{id:'ib1',day:'2026-12-01',values:{weight:80}}]},nube:{},cloud});
+  await sync(ctx);
+  assert.equal(cloud.row.program.injuries[0].id,'inj1');
+  assert.equal(cloud.row.program.inbody[0].id,'ib1');
+  assert.equal(cloud.row.program.diary['2026-12-23'].steps,42);
+});
