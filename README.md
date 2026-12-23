@@ -1,3 +1,7 @@
+# EVÓ r153 · Aviso al registrar una lesión
+
+El formulario de Mi cuerpo indica, sin desplegar nada, que el registro se guarda con los datos generales de EVÓ y no en el Expediente médico.
+
 # EVÓ r152 · Metas compactas
 
 En Metas, el detalle va plegado (hitos, libros, rachas y citas): a la vista quedan el avance y lo siguiente por hacer.

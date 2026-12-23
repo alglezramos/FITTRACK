@@ -64,3 +64,5 @@
 .bd-reference { padding-left:18px; font-size:12px; }
 #bodyView input:disabled { opacity:.45; }
 #bodyView :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+#settings .bd-where { margin: 0; padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 12px; line-height: 1.45; }
+.bd-where b { color: var(--text); }

@@ -124,6 +124,7 @@ window.createFitBody = function ({ getProgram, persist, escape, today }) {
       <label class="bd-check"><input type="checkbox" name="unknown" ${r.pain==null?"checked":""}>Sin intensidad registrada</label><label>Dolor: <output id="bdPain">${r.pain ?? "sin dato"}</output><input name="pain" type="range" min="0" max="10" step="1" value="${r.pain ?? 0}" ${r.pain==null?"disabled":""}></label>
       <div class="bd-two"><label>Estado<select name="phase">${C.PHASES.map((x) => opt(x, r.phase)).join("")}</select></label><label>Desde<input name="day" type="date" ${original?"readonly":""} max="${today()}" required value="${escape(r.day)}"></label></div>
       <label>Fecha del control<input name="controlDay" type="date" min="${escape(r.day)}" max="${today()}" required value="${today()}"></label><label>Notas del control · opcional<input name="notes" maxlength="300" value="${editing?"":escape(r.notes || "")}"></label>
+      <p class="bd-where"><b>Se guarda en Perfil</b>, con tus datos generales de EVÓ: entra en tus copias y en la sincronización, sin el cifrado del Expediente médico, que se guarda aparte.</p>
       <div class="bd-actions"><button type="submit" class="primary">${editing?"Guardar nuevo control":"Guardar"}</button><button type="button" data-bd-cancel>Cancelar</button>${editing ? '<button type="button" data-bd-del>Eliminar lesión e historial</button>' : ""}</div></form>${timeline(original)}`;
   }
 
