@@ -1,3 +1,9 @@
+# EVÓ r148 · Expediente físico (InBody)
+
+En **Perfil → Salud → Expediente físico** se registran las hojas de InBody: composición corporal, valores por segmentos, historial, cambio respecto a la medición anterior y gráfica. Es independiente del **Expediente médico**: se guarda en `program.inbody` (sin el cifrado del expediente médico), entra en las copias y se sincroniza con la cuenta. No modifica las pesadas de la semana y se conserva al cerrar un ciclo.
+
+El inicio del programa se puede corregir mientras el ciclo actual no tenga pesadas, cardio, retos, compras ni series. Las comidas y el Whoop van por fecha y ya no lo bloquean.
+
 # EVÓ r140 · Enlace de recuperación
 
 La dirección exacta `https://alglezramos.github.io/FITTRACK/salud.html` debe estar en Redirect URLs del proyecto Supabase. El correo de restablecimiento debe contener el enlace de confirmación de Supabase. La función evo-health-verify v2 admite la transición de los clientes anteriores.

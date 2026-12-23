@@ -66,6 +66,48 @@
     }
     return rows;
   }
+  // r148: campos de una hoja InBody (límites amplios: solo descartan errores de escritura).
+  // «key» = se muestra como tarjeta en el resumen.
+  const INBODY = (() => {
+    const m = (id, label, unit, min, max, key = false) => ({ id, label, unit, min, max, key });
+    const main = [
+      m("weight", "Peso", "kg", 20, 400, true),
+      m("muscle", "Masa musculoesquelética", "kg", 1, 150, true),
+      m("fatMass", "Masa grasa", "kg", 0.1, 300, true),
+      m("fatPct", "Grasa corporal", "%", 1, 80, true),
+      m("leanMass", "Masa libre de grasa", "kg", 10, 250),
+      m("water", "Agua corporal total", "L", 5, 200),
+      m("protein", "Proteínas", "kg", 1, 60),
+      m("minerals", "Minerales", "kg", 0.5, 20),
+      m("bmi", "IMC", "kg/m²", 8, 100),
+      m("visceral", "Grasa visceral (nivel)", "", 1, 60, true),
+      m("whr", "Relación cintura-cadera", "", 0.4, 2),
+      m("bmr", "Tasa metabólica basal", "kcal", 500, 6000),
+      m("smi", "IMME", "kg/m²", 1, 40),
+      m("score", "Puntuación InBody", "", 1, 150, true),
+    ];
+    const parts = [["LA", "Brazo izquierdo"], ["RA", "Brazo derecho"], ["T", "Tronco"], ["LL", "Pierna izquierda"], ["RL", "Pierna derecha"]];
+    const segments = parts.flatMap(([part]) => [
+      { ...m("lean" + part, "Magro", "kg", 0.1, 150), part },
+      { ...m("leanPct" + part, "Magro", "%", 1, 400), part },
+      { ...m("fat" + part, "Grasa", "kg", 0, 200), part },
+      { ...m("fatPct" + part, "Grasa", "%", 0, 3000), part },
+    ]);
+    return { main, parts, segments };
+  })();
+  const INBODY_FIELDS = Object.fromEntries([...INBODY.main, ...INBODY.segments].map((f) => [f.id, f]));
+  function inbodyOk(r) {
+    const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    const text = (v, n) => v == null || (typeof v === "string" && v.length <= n);
+    return (
+      obj(r) && safeId(r.id) && validDate(r.day) && text(r.place, 80) && text(r.notes, 300) &&
+      obj(r.values) && Number.isFinite(r.values.weight) &&
+      Object.entries(r.values).every(([k, v]) => {
+        const f = Object.hasOwn(INBODY_FIELDS, k) && INBODY_FIELDS[k];
+        return f && typeof v === "number" && v >= f.min && v <= f.max;
+      })
+    );
+  }
   function validate(p) {
     const object = (v) => v && typeof v === "object" && !Array.isArray(v);
     const number = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
@@ -293,6 +335,8 @@
         )
           throw Error("Ciclo anterior no válido");
     }
+    if (p.inbody !== undefined && (!Array.isArray(p.inbody) || p.inbody.length > 500 || !p.inbody.every(inbodyOk) || new Set(p.inbody.map((r) => r.id)).size !== p.inbody.length))
+      throw Error("Medición InBody no válida");
     if (p.supplement !== undefined) {
       const s = p.supplement;
       if (!object(s) || typeof s.name !== "string" || s.name.length > 80 || typeof s.dose !== "string" || s.dose.length > 120 || typeof s.show !== "boolean")
@@ -430,6 +474,8 @@
     confirmed,
     series,
     validate,
+    INBODY,
+    inbodyOk,
     validateStrength,
     safeId,
     goals,

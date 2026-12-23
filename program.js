@@ -124,9 +124,8 @@ const whoopExtra = (w) => {
     if (!program.start) return false;
     const st = typeof state === "object" ? state : {};
     return (
-      Object.values(program.diary || {}).some((d) => (d.meals || []).length || C.has(d.whoop) || C.has(d.steps)) ||
-      (program.sessions || []).length > 0 ||
-      Object.values(program.weeks || {}).some((w) => Object.values(w || {}).some((v) => C.has(v) && Number(v) > 0)) ||
+      // r148: solo bloquea lo que se guarda por semana del ciclo actual. El diario va por fecha y no se mueve.
+      window.FitCycles.lastWeekWithData(program, st) > 0 ||
       Object.values(st.completed || {}).some(Boolean)
     );
   }
@@ -142,7 +141,7 @@ const whoopExtra = (w) => {
       note.id = "startLockNote";
       note.className = "tiny subtle";
       note.style.display = "block";
-      note.textContent = "Fija: el programa ya tiene registros. Cambiarla movería tu historial entre semanas.";
+      note.textContent = "Fija: este ciclo ya tiene pesadas, cardio, retos o series. Cambiarla los movería entre semanas.";
       startInput.closest("label").after(note);
     } else if (!locked && note) note.remove();
     document.getElementById("recordDay").innerHTML = Array.from(
@@ -1014,10 +1013,14 @@ const whoopExtra = (w) => {
       show();
     },
   });
+  // r148: Expediente físico (InBody), separado del Expediente médico.
+  const inbodyUI = window.createFitInbody({ getProgram: () => program, persist, escape, today });
   settingsUI.render();
+  inbodyUI.render();
   window.__fitSettingsRender = () => {
     syncCalendar();
     settingsUI.render();
+    inbodyUI.render();
   };
   // Opciones: inicio y peso inicial, sin mezclar configuración con registros.
   document.getElementById("setupInitialWeight").addEventListener("change", (e) => {

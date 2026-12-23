@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r147-editor";
+const CACHE = "fittrack-r148-inbody";
 const FILES = [
   "./",
   "./index.html",
@@ -45,6 +45,7 @@ const FILES = [
   "./weight.js",
   "./panel.js",
   "./settings.js",
+  "./inbody.js",
   "./perfil.js",
   "./perfil.css",
   "./cloud.js",
