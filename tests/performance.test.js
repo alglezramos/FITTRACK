@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+require('../performance.js');require('../achievements.js');
+const {records,experience,renderRecords}=globalThis.EvoPerformance;
+const today='2026-12-23';
+const catalog=[{id:'x',name:'Press plano'},{id:'y',name:'Calentamiento',unit:'kcal'},{id:'z',name:'<ejercicio>'}];
+const p={cycles:[{program:{sessions:[{mode:'Nadar',date:'2026-12-01',distance:500,unit:'m',minutes:20}]},strength:{sets:{'x-w1-d1':[{done:true,w:100,d:'2026-12-01'}]}}}],sessions:[{mode:'Nadar',date:'2026-12-23',distance:1000,unit:'m',minutes:30},{mode:'Correr',date:'2026-12-23',distance:5,unit:'km',minutes:40},{mode:'Correr',date:'2026-12-24',distance:99,unit:'km'}]};
+const s={weightUnit:'lb',inputUnit:'kg',sets:{'custom-4-x-w1-d1':[{done:true,w:110,d:'2026-12-22'},{done:false,w:500,d:'2026-12-22'}],'x-w2-d2':[{done:true,w:120,d:today}],'y-w2-d2':[{done:true,w:100,d:today}],'z-w2-d2':[{done:true,w:20,d:today}]},archive:[{id:'x',date:'2026-12-02',sets:[{done:true,w:105}]}],completed:{'x-w1-d1':true},completedDates:{'x-w1-d1':'2026-12-02'},weights:{'x-w1-d1':105}};
+const before=JSON.stringify([p,s]);const r=records(p,s,today,catalog);
+const record=r.find(a=>a.id==='load:x');assert.equal(record.best.value,120);assert.equal(record.previous.value,110);assert.equal(record.history.length,4);assert.equal(record.newToday,true);
+assert.equal(r.find(a=>a.id==='distance:Nadar').best.value,1);assert.equal(r.find(a=>a.id==='distance:Correr').best.value,5);assert(!r.some(a=>a.id==='load:y'));assert.equal(JSON.stringify([p,s]),before);
+assert(!records({}, {...s,weightUnit:undefined},today,catalog).some(a=>a.category==='Fuerza'));
+assert.deepEqual(experience(0,0),{xp:0,level:1,progress:0,next:200,remaining:200});
+assert.deepEqual(experience(5,2),{xp:200,level:2,progress:0,next:200,remaining:200});
+globalThis.EXERCISES=catalog;assert.match(renderRecords(p,s,today),/Nuevo récord/);assert.match(renderRecords(p,s,today),/&lt;ejercicio&gt;/);assert.match(globalThis.EvoAchievements.render(p,s,today),/Experiencia EVÓ/);
+console.log('PASS: historical records, custom routines, units, duplicates/day, completed sets only, previous best, XP boundaries, escaping, UI integration, no mutations.');
