@@ -1,3 +1,7 @@
+# EVÓ r161 · Retos por semana
+
+Los retos (km, pasos y repeticiones) se definen por semana en **Perfil → Retos por semana** y se guardan en `program.goalRates`. El total del ciclo es esa cantidad por las semanas del programa, y se ajusta al cambiar la duración. Un total guardado antes se respeta hasta que cambian las semanas o se cierra el ciclo; entonces pasa a su equivalente semanal. Sin cantidad propia se usa el valor original, que era para 8 semanas.
+
 # EVÓ r153 · Aviso al registrar una lesión
 
 El formulario de Mi cuerpo indica, sin desplegar nada, que el registro se guarda con los datos generales de EVÓ y no en el Expediente médico.

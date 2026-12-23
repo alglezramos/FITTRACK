@@ -313,6 +313,10 @@
       if (!object(p.goals)) throw Error("Metas inválidas");
       for (const v of Object.values(p.goals)) if (!number(Number(v), 0.1, 10000000)) throw Error("Meta inválida");
     }
+    if (p.goalRates !== undefined) {
+      if (!object(p.goalRates)) throw Error("Retos semanales inválidos");
+      for (const v of Object.values(p.goalRates)) if (!number(Number(v), 0.1, 10000000)) throw Error("Reto semanal inválido");
+    }
     if (p.yearGoals !== undefined && (!object(p.yearGoals) || !Array.isArray(p.yearGoals.list) || p.yearGoals.list.some((x) => !object(x) || typeof x.id !== "string")))
       throw Error("Metas del año inválidas");
     if (p.shopping !== undefined) {
@@ -413,11 +417,33 @@
     pullups: 500,
     squats: 2000,
   };
+  // r161: los retos se definen por semana (program.goalRates) y el total del ciclo sale de las semanas.
+  // Los valores originales estaban pensados para 8 semanas. Un total guardado antes (program.goals) se respeta
+  // hasta que cambien las semanas; ahí pasa a cantidad semanal con adoptWeekly().
+  const WEEKLY = ["run", "swim", "hike", "steps", "pushups", "abs", "pullups", "squats"];
+  const roundGoal = (k, n) => (["run", "swim", "hike"].includes(k) ? Math.round(n * 10) / 10 : Math.round(n));
+  function weeklyGoal(p, k) {
+    const rate = Number(p && p.goalRates && p.goalRates[k]),
+      total = Number(p && p.goals && p.goals[k]);
+    if (rate > 0) return rate;
+    return total > 0 ? total / weeksOf(p) : DEFAULT_GOALS[k] / 8;
+  }
+  function adoptWeekly(p) {
+    for (const k of WEEKLY) {
+      const total = Number(p.goals && p.goals[k]);
+      if (!(total > 0)) continue;
+      p.goalRates ??= {};
+      if (!(Number(p.goalRates[k]) > 0)) p.goalRates[k] = Math.max(0.1, Math.round((total / weeksOf(p)) * 100) / 100);
+      delete p.goals[k];
+    }
+    return p;
+  }
   function goals() {
     const p = g.FitStore && g.FitStore.get("program"),
       saved = (p && p.goals) || {},
       out = { ...DEFAULT_GOALS };
     for (const k of Object.keys(DEFAULT_GOALS)) if (Number(saved[k]) > 0) out[k] = Number(saved[k]);
+    for (const k of WEEKLY) out[k] = roundGoal(k, weeklyGoal(p, k) * weeksOf(p));
     // r110: meta fija (1 kg/semana) y consumo sugerido por el perfil si no hay uno propio.
     out.kg = goalKg(p);
     if (!(Number(saved.kcal) > 0)) {
@@ -497,6 +523,10 @@
     validateStrength,
     safeId,
     goals,
+    WEEKLY,
+    weeklyGoal,
+    roundGoal,
+    adoptWeekly,
     DEFAULT_GOALS,
     profileCalc,
     weekPlan,

@@ -1,6 +1,5 @@
 window.createFitChallenges = function ({ getProgram, persist, week, date, escape, root, rerender }) {
-  // Únicas metas: acumuladas durante las ocho semanas. Sin cuotas semanales.
-  // Las cifras vienen de las metas del programa (Opciones → Metas).
+  // Metas acumuladas del ciclo: cantidad por semana (Perfil → Retos por semana) × semanas del programa.
   const T = () => FitCore.goals();
   const defaults = () => [
     { id: "pushups", name: "Push-ups", target: T().pushups },
@@ -270,6 +269,10 @@ root.addEventListener("submit", (e) => {
     const pr = projectionOf(sel),
       msg = pr.status === "done" ? "¡Meta cumplida!" : pr.status === "ahead" ? "Vas por delante." : pr.status === "ontrack" ? "Justo en ritmo." : `Necesitas ${num(sel, pr.need)} ${unitDay(sel)} para llegar.`,
       unit = sel.unit === "reps" ? "reps" : sel.unit;
+    // r161: lo hecho en la semana frente a la cantidad semanal del reto.
+    const rep = defaults().find((x) => x.name === sel.name),
+      done = sel.unit === "km" ? kms(week(), { Running: "Correr", "Natación": "Nadar" }[sel.name] || "Hiking") : rep ? total(data(), rep.id) : stepsWeek(week()),
+      weekLine = `<p class="adv-week">Semana ${week()}: <b>${num(sel, done)}</b> de ${num(sel, sel.target / FitStore.weeks())} ${escape(unit)}</p>`;
     // r108: el registro vive en Entreno → Registrar actividad; aquí solo queda el gráfico y el detalle.
     let field;
     if (sel.unit === "km") {
@@ -277,8 +280,8 @@ root.addEventListener("submit", (e) => {
       field = `<p class="tiny subtle adv-note">Se suma con la distancia al guardar <b>${via}</b> en <button type="button" class="link-btn" data-go-cardio>Registrar actividad</button>.</p>`;
     } else if (sel.unit === "reps") {
       field = `<p class="tiny subtle adv-note">Súmalas en <button type="button" class="link-btn" data-go-cardio="${escape((defaults().find((x) => x.name === sel.name) || {}).id || "")}">Registrar actividad → Retos</button>.</p>`;
-    } else field = `<p class="tiny subtle adv-note">Los pasos se cargan con el Whoop de cada día · semana ${week()}: ${fmt(stepsWeek(week()))} pasos.</p>`;
-    return `<article class="proj-card adv-card"><div class="challenge-heading"><h3>Avance de retos</h3><span>Día ${first.elapsed} de ${FitStore.weeks() * 7} · quedan ${first.left} días</span></div><div class="adv-legend"><span><i class="adv-dash"></i>Esperado al día ${first.elapsed}: ${p1(expPct)} %</span><span>Altura completa = 100 % de la meta</span></div><div class="adv-chart" style="--exp:${expPct.toFixed(2)}"><b class="adv-exp" aria-hidden="true"></b>${cols}</div><div class="adv-detail" style="--mc:${(MISSION_STYLE[sel.name] || [, "#FFE600"])[1]}"><p class="adv-line"><strong>${escape(sel.name)}</strong> · ${num(sel, sel.completed)} / ${fmt(sel.target)} ${escape(unit)} · <strong>Faltan ${num(sel, pr.remaining)} ${escape(unit)}</strong> ${badge(sel)}</p><small class="proj-msg">${msg}</small>${field}</div></article>`;
+    } else field = `<p class="tiny subtle adv-note">Los pasos se cargan con el Whoop de cada día.</p>`;
+    return `<article class="proj-card adv-card"><div class="challenge-heading"><h3>Avance de retos</h3><span>Día ${first.elapsed} de ${FitStore.weeks() * 7} · quedan ${first.left} días</span></div><div class="adv-legend"><span><i class="adv-dash"></i>Esperado al día ${first.elapsed}: ${p1(expPct)} %</span><span>Altura completa = 100 % de la meta</span></div><div class="adv-chart" style="--exp:${expPct.toFixed(2)}"><b class="adv-exp" aria-hidden="true"></b>${cols}</div><div class="adv-detail" style="--mc:${(MISSION_STYLE[sel.name] || [, "#FFE600"])[1]}"><p class="adv-line"><strong>${escape(sel.name)}</strong> · ${num(sel, sel.completed)} / ${fmt(sel.target)} ${escape(unit)} · <strong>Faltan ${num(sel, pr.remaining)} ${escape(unit)}</strong> ${badge(sel)}</p>${weekLine}<small class="proj-msg">${msg}</small>${field}</div></article>`;
   }
   function missions() {
     const rows = planProgress(),

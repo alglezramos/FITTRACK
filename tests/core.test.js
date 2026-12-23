@@ -121,3 +121,35 @@ test("macros: escalado proporcional y desconocido ≠ cero", () => {
   assert.deepEqual(J(FitMacros.scaled(food, 150)), { protein: 30, carbs: null, fat: 7.5, fiber: 0 });
   assert.deepEqual(J(FitMacros.sum([{ protein: 10, carbs: 1, fat: 1, fiber: 1 }, { protein: 5, carbs: null, fat: 1, fiber: 0 }])), { protein: 15, carbs: null, fat: 2, fiber: 1 });
 });
+
+test("r161: los retos son cantidad por semana × semanas del programa", () => {
+  const goalRates = { run: 4, swim: 1.5, steps: 70000, pushups: 90 };
+  const g9 = app(base({ weeksCount: 9, goalRates })).FitCore.goals();
+  assert.deepEqual([g9.run, g9.swim, g9.steps, g9.pushups], [36, 13.5, 630000, 810]);
+  const g12 = app(base({ weeksCount: 12, goalRates })).FitCore.goals();
+  assert.deepEqual([g12.run, g12.swim, g12.steps, g12.pushups], [48, 18, 840000, 1080]);
+});
+
+test("r161: sin cantidad propia, 8 semanas conserva los totales originales y otra duración los escala", () => {
+  const g8 = app(base()).FitCore.goals();
+  assert.deepEqual([g8.run, g8.steps, g8.abs, g8.pullups], [50, 800000, 2000, 500]);
+  const g4 = app(base({ weeksCount: 4 })).FitCore.goals();
+  assert.deepEqual([g4.run, g4.steps, g4.abs, g4.pullups], [25, 400000, 1000, 250]);
+});
+
+test("r161: un total antiguo se respeta y pasa a semanal al adoptarlo, sin tocar otras metas", () => {
+  const p = base({ weeksCount: 10, goals: { steps: 600000, kcal: 1900 } });
+  const { FitCore } = app(p);
+  assert.equal(FitCore.goals().steps, 600000);
+  FitCore.adoptWeekly(p);
+  assert.deepEqual(J(p.goals), { kcal: 1900 });
+  assert.deepEqual(J(p.goalRates), { steps: 60000 });
+  assert.equal(app({ ...p, weeksCount: 5 }).FitCore.goals().steps, 300000);
+});
+
+test("r161: valida las cantidades semanales", () => {
+  const { FitCore } = app();
+  assert.doesNotThrow(() => FitCore.validate(base({ goalRates: { run: 5 } })));
+  assert.throws(() => FitCore.validate(base({ goalRates: { run: -1 } })), /semanal/);
+  assert.throws(() => FitCore.validate(base({ goalRates: [] })), /semanales/);
+});

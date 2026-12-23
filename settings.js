@@ -10,14 +10,14 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
     ["cardioMin", "Cardio por semana (min)", 30, 1500, 10],
     ["judoDays", "Judo por semana (días)", 1, 7, 1],
     ["protein", "Proteína diaria (g) · opcional", 1, 400, 1],
-    ["run", "Running (km)", 1, 2000, 1],
-    ["swim", "Natación (km)", 1, 2000, 1],
-    ["hike", "Hiking / Rucking (km)", 1, 2000, 1],
-    ["steps", "Pasos totales", 1000, 5000000, 1000],
-    ["pushups", "Push-ups (reps)", 1, 100000, 1],
-    ["abs", "Abdominales (reps)", 1, 100000, 1],
-    ["pullups", "Pull-ups (reps)", 1, 100000, 1],
-    ["squats", "Sentadillas (reps)", 1, 100000, 1],
+    ["run", "Running (km)", 0.1, 500, 0.1],
+    ["swim", "Natación (km)", 0.1, 500, 0.1],
+    ["hike", "Hiking / Rucking (km)", 0.1, 500, 0.1],
+    ["steps", "Pasos", 1, 500000, 1],
+    ["pushups", "Push-ups (reps)", 1, 10000, 1],
+    ["abs", "Abdominales (reps)", 1, 10000, 1],
+    ["pullups", "Pull-ups (reps)", 1, 10000, 1],
+    ["squats", "Sentadillas (reps)", 1, 10000, 1],
   ];
 
   function renderGoals() {
@@ -30,12 +30,20 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
         def = sug || C.DEFAULT_GOALS[k];
       return `<label>${label}<input data-goal="${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${escape(saved[k] ?? "")}" placeholder="${def ? def : "sin meta"}">${saved[k] != null && Number(saved[k]) !== def ? `<small class="subtle">Original: ${def ? def.toLocaleString("es-CR") : "sin meta"}</small>` : ""}</label>`;
     };
+    // r161: los retos se piden por semana; debajo, el total que resulta con las semanas del programa.
+    const total = C.goals(),
+      W = C.weeksOf(p);
+    const weekly = ([k, label, min, max, step]) => {
+      const own = Number((p.goalRates || {})[k]) > 0 || Number(saved[k]) > 0,
+        v = C.roundGoal(k, C.weeklyGoal(p, k));
+      return `<label>${label}<input data-goal="${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${own ? v : ""}" placeholder="${v}"><small class="subtle">${fmt(total[k])} en ${W} semanas</small></label>`;
+    };
     // r111: metas diarias y semanales a la vista; retos del ciclo plegados.
     const daily = ["kcal", "protein", "cardioMin", "judoDays"],
       F = (keys) => GOAL_FIELDS.filter(([k]) => keys.includes(k)).map(field).join(""),
-      rest = GOAL_FIELDS.map(([k]) => k).filter((k) => !daily.includes(k));
+      retos = GOAL_FIELDS.filter(([k]) => C.WEEKLY.includes(k)).map(weekly).join("");
     box.innerHTML = `<h4 class="pf-sub">Diarias y semanales</h4><div class="fields pf-grid">${F(daily)}</div>
-      <details class="pf-details"><summary>Retos del ciclo <span class="subtle">· km, pasos y repeticiones</span></summary><div class="fields pf-grid">${F(rest)}</div></details>
+      <details class="pf-details"><summary>Retos por semana <span class="subtle">· km, pasos y repeticiones</span></summary><p class="tiny subtle">Escribe la cantidad por semana. EVÓ la multiplica por las semanas del programa y la ajusta si las cambias.</p><div class="fields pf-grid">${retos}</div></details>
       <p class="tiny subtle goal-note">Consumo máximo vacío = ${C.profileCalc(p).suggestedKcal ? "el sugerido por tu perfil" : "1.800 kcal (completa tu perfil para una sugerencia propia)"}. Deja cualquier campo vacío para volver al valor original.</p>`;
   }
 
@@ -184,13 +192,20 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
     const p = getProgram();
     if (e.target.value === "") {
       if (p.goals) delete p.goals[k];
+      if (p.goalRates) delete p.goalRates[k];
     } else {
       if (!e.target.checkValidity()) {
         e.target.reportValidity?.();
         return;
       }
-      p.goals ??= {};
-      p.goals[k] = Number(e.target.value);
+      if (C.WEEKLY.includes(k)) {
+        p.goalRates ??= {};
+        p.goalRates[k] = Number(e.target.value);
+        if (p.goals) delete p.goals[k];
+      } else {
+        p.goals ??= {};
+        p.goals[k] = Number(e.target.value);
+      }
     }
     persist();
     render();
@@ -232,6 +247,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
       const n = Number(e.target.value),
         min = window.FitCycles.lastWeekWithData(p, getStrength());
       if (!(n >= 4 && n <= 12) || n < min) return render();
+      C.adoptWeekly(p);
       p.weeksCount = n;
       persist();
       render();

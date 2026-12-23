@@ -109,3 +109,11 @@ test("última semana con datos", () => {
   assert.equal(FitCycles.lastWeekWithData(program(), strength()), 8);
   assert.equal(FitCycles.lastWeekWithData({ weeks: {}, sessions: [] }, {}), 0);
 });
+
+test("r161: al cerrar un ciclo los retos conservan la cantidad semanal con la nueva duración", () => {
+  const p = { start: "2026-01-05", initialWeight: 80, weeksCount: 10, weeks: {}, sessions: [], diary: {}, challenges: {}, goals: { steps: 600000 }, goalRates: { run: 4 } };
+  const { program } = ctx().FitCycles.close(p, {}, { start: "2026-03-16", initialWeight: 79, weeks: 6 });
+  assert.deepEqual(J(program.goalRates), { run: 4, steps: 60000 });
+  assert.equal(program.goals.steps, undefined);
+  assert.equal(p.goals.steps, 600000);
+});

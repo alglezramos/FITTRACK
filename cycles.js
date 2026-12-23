@@ -93,7 +93,7 @@
       strength: Object.fromEntries(WEEK_STRENGTH.map((k) => [k, clone((s || {})[k])]).filter(([, v]) => v !== undefined)),
     };
     const program = {
-      ...clone(p),
+      ...F.adoptWeekly(clone(p)),
       start,
       initialWeight: iw,
       weeksCount: W,
