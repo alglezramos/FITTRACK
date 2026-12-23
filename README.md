@@ -1,6 +1,6 @@
 # EVÓ r149 · Diseño para pantalla ancha
 
-`layout.css` se carga al final y reorganiza la app a partir de 900 px: Hoy, Comida y Metas en dos columnas, Perfil con el mismo ancho que las demás pestañas y cabecera de fecha compacta. En el celular se mantiene la distribución. La tira semanal toma la letra de cada fecha.
+`layout.css` se carga al final y reorganiza la app a partir de 900 px: Hoy, Comida y Metas en dos columnas, Perfil y Academia con el mismo ancho que las demás pestañas y cabecera de fecha compacta. En el celular se mantiene la distribución. La tira semanal toma la letra de cada fecha.
 
 # EVÓ r148 · Expediente físico (InBody)
 

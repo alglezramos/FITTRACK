@@ -72,4 +72,12 @@
   #settings:not([hidden]) { max-width: none; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px 24px; align-items: start; }
   #settings > * { grid-column: 2; min-width: 0; }
   #settings > #personalHead { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 76px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 17px; }
+
+  /* Academia: mismos bordes; filtros a la izquierda y fichas a la derecha. */
+  #academy { max-width: none; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px 24px; align-items: start; }
+  #academy > * { grid-column: 1; margin: 0; min-width: 0; }
+  #academy > small, #academy > h2 { grid-column: 1 / -1; }
+  #academy > #lessons { grid-column: 2; grid-row: 3 / span 20; }
+  #academy > .split { grid-template-columns: minmax(0, 1fr); }
+  #academy #lessons > :first-child { margin-top: 0; }
 }
