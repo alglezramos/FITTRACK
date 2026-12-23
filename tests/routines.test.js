@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const core=fs.readFileSync("core.js","utf8"),app=fs.readFileSync("app.js","utf8");
+const ctx=vm.createContext({console,Date,FitStore:{get:k=>k==="program"?ctx.p:ctx.s,isLocked:()=>false},EXERCISES:[{id:"one",day:1},{id:"two",day:2},{id:"three",day:3}],EvoCatalog:[{id:"press",name:"Press"}],p:{},s:{day:1,week:1,weights:{"one-w1-d0":10},completed:{},gymActive:[4,2],gymPlans:{4:{name:"Mi plan",items:[{key:"press",n:3,reps:10}]}}}});
+ctx.window=ctx;vm.runInContext(core,ctx);vm.runInContext(app.slice(0,app.indexOf("const $ =")),ctx);vm.runInContext('function sheetDate(){return "2026-12-23"};function save(){return !fail};function render(){};let fail=false;',ctx);
+const ev=x=>vm.runInContext(x,ctx);
+assert.equal(ev("resolveScheduled(1)"),4);assert.equal(ev("resolveScheduled(2)"),2);assert.equal(ev("resolveScheduled(3)"),3);
+assert.deepEqual(Array.from(ev("fitRoutineOptions().map(x=>x.id)")),[1,2,3,4]);
+assert.equal(ev("pickRoutine(1)"),true);assert.equal(ev('state.routineByDate["2026-12-23"]'),1);assert.equal(ev('state.weights["one-w1-d0"]'),10);
+assert.equal(ev('activatePlan(5,1,{name:"Extra",items:[{key:"press",n:3,reps:8}]})'),true);
+assert.equal(ev("state.day"),5);assert.equal(ev("state.gymActive[0]"),4);assert.equal(ev("routineEx(5)[0].id"),"custom-5-press");
+assert.equal(ev('activatePlan(6,0,{name:"Guardada",items:[{key:"press",n:3,reps:8}]})'),true);assert.equal(ev("state.day"),5);
+assert.equal(ev("fail=true;pickRoutine(2)"),false);assert.equal(ev("state.day"),5);assert.equal(ev('state.routineByDate["2026-12-23"]'),5);
+assert.equal(ev('fail=false;p.weekPlanDirect=true;resolveScheduled(1)'),1);assert.equal(ev('resolveScheduled(6)'),6);
+assert.equal(ev('FitCore.weekPlan({weekPlanDirect:true,weekPlan:Array.from({length:7},()=>({r:6,judo:false,minutes:0}))})[0].r'),6);
+assert.equal(ev('FitCore.validateStrength(state).gymPlans[6].name'),"Guardada");
+console.log("PASS: legacy A/B mappings, library, selection, saving, rollback, stable IDs, direct schedule, backup validation");

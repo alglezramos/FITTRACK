@@ -5,12 +5,6 @@
   gym.className="studio"; gym.setAttribute("aria-label","Biblioteca de ejercicios");
   document.body.append(gym);
   document.addEventListener("click",e=>{
-    const activate=e.target.closest("[data-activate]");
-    if(activate){
-      const slot=Number(activate.dataset.slot),r=Number(activate.dataset.activate);
-      if(confirm("¿Activar "+planName(r)+" en "+("AB"[slot-1])+"? "+planName(activePair()[slot-1])+" quedará guardada."))activatePlan(r,slot);
-      return;
-    }
     const button=e.target.closest("#gymOpen,[data-edit-plan]");
     if(!button)return;
     const source=Number(button.dataset.editPlan),r=Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=state.gymPlans?.[source];
@@ -21,8 +15,8 @@
     <div class="split"><select aria-label="Grupo muscular" id="muscle"><option value="">Todos los grupos</option>${options(EvoCatalog.map(x=>x.muscle))}</select>
     <select aria-label="Equipo" id="gear"><option value="">Todo el equipo</option>${options(EvoCatalog.map(x=>x.equipment))}</select></div><small id="gymCount"></small><div id="gymList"></div></div>
     <form id="gymPlan" hidden><p id="gymOrigin" role="status"></p><label>Nombre de la rutina<input id="gymName" maxlength="45" required value="${esc(old?old.name+" · variante":"Mi rutina "+(r-3))}"></label>
-    <label>Al guardar<select id="gymSlot"><option value="0">Guardar sin activar</option>${activePair().map((id,i)=>`<option value="${i+1}">Activar en ${"AB"[i]} · sustituir ${esc(planName(id))}</option>`).join("")}</select></label>
-    <p>Solo hay dos rutinas activas. La anterior queda guardada y se conserva su historial. Si activás esta rutina, se seleccionará para la fecha de la hoja.</p>
+    <label>Al guardar<select id="gymSlot"><option value="0">Guardar en Mis rutinas</option><option value="1">Guardar y seleccionar para hoy</option></select></label>
+    <p>Tus rutinas quedan disponibles en Mis rutinas. Crear una variante conserva el historial de la original.</p>
     <div id="gymRows"></div><button class="cta" id="gymSave">Guardar rutina</button>
 </form>`;
     const count=()=>{$("editGym").textContent="Mi rutina · "+items.length};
