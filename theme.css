@@ -1,0 +1,128 @@
+/* r163 · Light & Dark */
+:root[data-evo-theme="light"]{
+color-scheme:light;
+--bg:#f5f6f8;--surface:#fff;--surface-2:#f0f2f5;--surface-3:#e3e7eb;
+--line:#e0e4e8;--line-strong:#b8c1ca;--text:#16181d;--muted:#525d6a;--faint:#657180;
+--accent:#4c6611;--accent-ink:#fff;--accent-soft:#edf6dd;--good:#bce88c;--good-strong:#18703d;--good-soft:#e5f5e9;
+--bad:#b3263e;--bad-soft:#fce8eb;--on-color:#16181d;--sec-fuerza:#ab460b;--sec-cardio:#1768bf;--sec-comida:#4c6611;--sec-retos:#7450b5;
+--warn-bg:#fff5d8;--border:var(--line);--evo-lime:#b5ed32;
+}
+#settings .evo-theme-picker{padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:16px}
+#settings .evo-theme-picker label{font-weight:650;color:var(--text)}
+#settings .evo-theme-picker select{min-height:44px;min-width:130px}
+:root[data-evo-theme="light"] .brand .evo-mark>path{fill:#85ab22}
+:root[data-evo-theme="light"] #days #gymOpen,:root[data-evo-theme="light"] .studio .cta,:root[data-evo-theme="light"] .evo-fab{background:var(--evo-lime)!important;color:#18220b!important}
+:root[data-evo-theme="light"] .explore-tabs{background:var(--bg)}
+:root[data-evo-theme="light"] .explore-chart,:root[data-evo-theme="light"] .explore-empty,:root[data-evo-theme="light"] .explore-forecast,:root[data-evo-theme="light"] .explore-compare{background:var(--surface);border-color:var(--line)}
+:root[data-evo-theme="light"] .explore-tabs button[aria-pressed=true],:root[data-evo-theme="light"] .explore-controls button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+:root[data-evo-theme="light"] .explore-head h2,:root[data-evo-theme="light"] .explore-points strong{color:var(--text)}
+:root[data-evo-theme="light"] .explore-head h2 small,:root[data-evo-theme="light"] .explore-head p,:root[data-evo-theme="light"] .explore-head span,:root[data-evo-theme="light"] .explore-legend{color:var(--muted)}
+:root[data-evo-theme="light"] .explore-line text{fill:var(--muted)}
+:root[data-evo-theme="light"] .explore-column{color:var(--text)!important}
+:root[data-evo-theme="light"] .explore-column:hover,:root[data-evo-theme="light"] .explore-column:focus-visible{outline-color:var(--accent);background:var(--surface-2)!important}
+:root[data-evo-theme="light"] .energy-plot,:root[data-evo-theme="light"] .energy-plot:after{border-color:var(--line-strong)}
+:root[data-evo-theme="light"] .energy-target{color:var(--accent);border-color:var(--accent)}
+:root[data-evo-theme="light"] .cardio-target{color:var(--sec-cardio);border-color:var(--sec-cardio)}
+:root[data-evo-theme="light"] .cardio-stack,:root[data-evo-theme="light"] .goal-bar{background:var(--surface-3)}
+:root[data-evo-theme="light"] .explore-challenges strong{color:var(--sec-retos)}
+:root[data-evo-theme="light"] .evo-sheet,:root[data-evo-theme="light"] .evo-quick-panel,:root[data-evo-theme="light"] .evo-toast{background:var(--surface);color:var(--text);border-color:var(--line-strong)}
+:root[data-evo-theme="light"] .evo-quick-grid button{background:var(--surface-2);color:var(--text);border-color:var(--line)}
+:root[data-evo-theme="light"] .feel-chip{border-color:var(--line-strong)}
+:root[data-evo-theme="light"] .feel-chip.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+:root[data-evo-theme="light"] .feel-stats div{border-color:var(--line)}
+:root[data-evo-theme="light"] .exTop img{background:var(--surface-2)}
+:root[data-evo-theme="light"] #aiPanel .ai-msg.bot{background:var(--surface-2);border-color:var(--line)}
+:root[data-evo-theme="light"] #aiPanel .ai-msg.me,:root[data-evo-theme="light"] #aiPanel .ai-msg.me .subtle{color:var(--accent-ink)}
+:root[data-evo-theme="light"] .pf-ring span{background:var(--surface);color:var(--text);border-color:var(--line)}
+:root[data-evo-theme="light"] #settings .pf-track{background:var(--surface-3)}
+:root[data-evo-theme="light"] .pf-ring{background:conic-gradient(var(--accent) var(--done),var(--surface-3) 0)}
+:root[data-evo-theme="light"] .is-provisional .energy-plot i{background-image:repeating-linear-gradient(45deg,transparent 0 5px,#ffffffa0 5px 9px)!important}
+:root[data-evo-theme="light"] .lv2{color:#16181d!important}
+@media(max-width:940px){:root[data-evo-theme="light"] #appTabs{background:var(--surface)!important;box-shadow:0 -3px 15px #16181d15!important;border-top:1px solid var(--line)}:root[data-evo-theme="light"] #appTabs button{color:var(--muted)!important}:root[data-evo-theme="light"] #appTabs button[aria-pressed=true]{color:var(--accent)!important;background:var(--accent-soft)!important}}
+/* El modo activo de fuerza conserva su interfaz oscura incluso en modo claro. */
+:root[data-evo-theme="light"] .train{
+  
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --surface: #171b24;
+  --surface-2: #222836;
+  --surface-3: #2c3342;
+  --line: #232a37;
+  --line-strong: #3a4254;
+  --text: #f4f7fc;
+  --muted: #aab3c2;
+  --faint: #8a94a6;
+  --accent: #ffe600;
+  --accent-ink: #0b0d12;
+  --accent-soft: #2a2a14;
+  --good: #34d399;
+  --good-strong: #4be3a0;
+  --good-soft: #0f2a1f;
+  --bad: #ff6474;
+  --bad-soft: #2a1418;
+  --on-color: #0b0d12;
+  --sec-fuerza: #ff8533;
+  --sec-cardio: #459cff;
+  --sec-comida: #b6f542;
+  --sec-retos: #b58aff;
+  --r-card: 16px;
+  --r-ctl: 10px;
+  --r-pill: 999px;
+}
+:root[data-evo-theme="light"] .evo-ach-head>strong{color:var(--accent)}
+:root[data-evo-theme="light"] .evo-ach-track{background:var(--surface-3)}
+:root[data-evo-theme="light"] .evo-ach-track i{background:var(--accent)}
+:root[data-evo-theme="light"] .evo-ach-stats>div{border:1px solid var(--line)}
+:root[data-evo-theme="light"] .evo-ach-stats strong{color:var(--text)}
+:root[data-evo-theme="light"] .evo-ach-stats small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-ach-medal{border:1px solid var(--line);background:var(--surface)}
+:root[data-evo-theme="light"] .evo-ach-medal.is-earned{border-color:#a5bb68;background:var(--accent-soft)}
+:root[data-evo-theme="light"] .evo-ach-medal summary:focus-visible{outline:2px solid var(--accent)}
+:root[data-evo-theme="light"] .evo-ach-medal small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-ach-medal.is-earned small{color:var(--accent)}
+:root[data-evo-theme="light"] .evo-ach-icon{border:1px solid var(--line-strong);color:var(--muted);background:var(--surface-2)}
+:root[data-evo-theme="light"] .evo-ach-medal.is-earned .evo-ach-icon{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+:root[data-evo-theme="light"] .evo-xp{border:1px solid #a5bb68;background:var(--accent-soft)}
+:root[data-evo-theme="light"] .evo-xp-head small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-xp-head>strong{color:var(--accent)}
+:root[data-evo-theme="light"] .evo-xp details summary{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-pr-heading span,:root[data-evo-theme="light"] .evo-pr-group h4 small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-pr{border:1px solid var(--line);background:var(--surface)}
+:root[data-evo-theme="light"] .evo-pr summary::after{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-pr summary small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-pr summary>strong{color:var(--text)}
+:root[data-evo-theme="light"] .evo-pr.is-new{border-color:var(--accent)}
+:root[data-evo-theme="light"] .evo-pr.is-new summary small{color:var(--accent)}
+:root[data-evo-theme="light"] .evo-pr-detail{border-top:1px solid var(--line)}
+:root[data-evo-theme="light"] .evo-pr-delta{color:#298951}
+:root[data-evo-theme="light"] .evo-pr-history time{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-pr-bar{background:var(--line)}
+:root[data-evo-theme="light"] .evo-pr-bar i{background:var(--accent)}
+:root[data-evo-theme="light"] from{box-shadow:0 0 12px #a6bc6c}
+:root[data-evo-theme="light"] .evo-cal-header button,:root[data-evo-theme="light"] .evo-cal-navigation button,:root[data-evo-theme="light"] .evo-cal-filters button{border:1px solid var(--line);background:var(--surface-2);color:var(--text)}
+:root[data-evo-theme="light"] .evo-cal-summary>div{border:1px solid var(--line)}
+:root[data-evo-theme="light"] .evo-cal-summary strong{color:var(--text)}
+:root[data-evo-theme="light"] .evo-cal-summary small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-cal-filters button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+:root[data-evo-theme="light"] .evo-cal-weekday{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-cal .evo-cal-day{border:1px solid var(--line);background:var(--surface);color:var(--muted)}
+:root[data-evo-theme="light"] .evo-cal .evo-cal-day.has-activity{background:var(--surface-2);color:var(--text)}
+:root[data-evo-theme="light"] .evo-cal .evo-cal-day.is-today{border-color:var(--accent)}
+:root[data-evo-theme="light"] .evo-cal .evo-cal-day[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent)}
+:root[data-evo-theme="light"] .evo-cal button:focus-visible{outline:2px solid var(--accent)}
+:root[data-evo-theme="light"] .evo-cal-dot.strength{background:var(--sec-retos)}
+:root[data-evo-theme="light"] .evo-cal-dot.cardio{background:#298951}
+:root[data-evo-theme="light"] .evo-cal-dot.reps{background:var(--accent)}
+:root[data-evo-theme="light"] .evo-cal-detail{border:1px solid var(--line);background:var(--surface)}
+:root[data-evo-theme="light"] .evo-cal-detail-section ul{color:var(--text)}
+:root[data-evo-theme="light"] .evo-mission-totals>div{border:1px solid var(--line)}
+:root[data-evo-theme="light"] .evo-mission-totals strong{color:var(--text)}
+:root[data-evo-theme="light"] .evo-mission-totals small,:root[data-evo-theme="light"] .evo-mission-head small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-mission-create,:root[data-evo-theme="light"] .evo-mission-archived{border:1px solid var(--line);background:var(--surface)}
+:root[data-evo-theme="light"] .evo-mission-create summary,:root[data-evo-theme="light"] .evo-mission-archived summary{color:var(--accent)}
+:root[data-evo-theme="light"] .evo-mission-state{border:1px solid var(--line);color:var(--muted)}
+:root[data-evo-theme="light"] .evo-mission-state.is-earned{color:var(--accent);border-color:#a5bb68}
+:root[data-evo-theme="light"] .evo-awards h4 small{color:var(--muted)}
+:root[data-evo-theme="light"] .evo-awards li{border:1px solid var(--line)}
+:root[data-evo-theme="light"] .evo-awards li>span{color:var(--accent)}
+:root[data-evo-theme="light"] .evo-awards li small{color:var(--muted)}
