@@ -1,3 +1,7 @@
+# EVÓ r149 · Diseño para pantalla ancha
+
+`layout.css` se carga al final y reorganiza la app a partir de 900 px: Hoy, Comida y Metas en dos columnas, Perfil con el mismo ancho que las demás pestañas y cabecera de fecha compacta. En el celular se mantiene la distribución. La tira semanal toma la letra de cada fecha.
+
 # EVÓ r148 · Expediente físico (InBody)
 
 En **Perfil → Salud → Expediente físico** se registran las hojas de InBody: composición corporal, valores por segmentos, historial, cambio respecto a la medición anterior y gráfica. Es independiente del **Expediente médico**: se guarda en `program.inbody` (sin el cifrado del expediente médico), entra en las copias y se sincroniza con la cuenta. No modifica las pesadas de la semana y se conserva al cerrar un ciclo.

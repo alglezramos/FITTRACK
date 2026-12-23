@@ -1,0 +1,75 @@
+/* r149 · Proporciones. Se carga al final: el diseño base es el del celular y aquí se adapta a pantallas anchas. */
+@media (min-width: 900px) { html { scrollbar-gutter: stable; } }
+
+/* Todos los tamaños: un solo botón relleno (el siguiente pendiente) y bordes coherentes. */
+.daily-macros { border-color: var(--line); background: var(--surface); }
+.macro-grid small { color: var(--muted); }
+#programView .todo-btn { min-width: 92px; text-align: center; }
+#programView .todo-list li:not(.is-ok) ~ li:not(.is-ok) .todo-btn { background: transparent; color: var(--accent); }
+#programView .todo-list li.is-ok .todo-btn { border-color: var(--line-strong); color: var(--muted); }
+#exerciseList > .grid { align-items: start; }
+#days #gymOpen { justify-content: center; }
+.unit-toggle { flex-wrap: wrap; }
+.forecast-card .dash-big strong { font-size: clamp(24px, 6vw, 30px); }
+#settings #inbodyCard .pf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 600px) { #settings #inbodyCard .pf-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.home-cols, .home-cols > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.home-cols > div > * { margin: 0; min-width: 0; }
+
+@media (min-width: 900px) {
+  header, main { max-width: 1120px; }
+  /* El «+» acompaña al contenido en vez de irse al borde de la ventana. */
+  .evo-fab { right: max(18px, calc(50vw - 640px)); }
+
+  /* Fecha: tira y una sola línea de contexto. */
+  #recordDate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  #recordDate .wk-strip { flex: 1 0 100%; }
+  #recordDate .wk-meta, #recordDate .wk-legend { margin: 0; }
+  #recordDate .go-today { min-height: 30px; padding: 3px 12px; }
+
+  /* Hoy: la fecha ya está arriba. */
+  #sec-day.dash-top { display: none; }
+  .backup-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 14px; }
+  .backup-notice p { margin: 0; }
+  .backup-notice button { order: 9; margin-left: auto; }
+  .backup-notice small { color: var(--muted); }
+  .home-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .home-cols .todo-list li { padding: 5px 0; }
+  .home-cols .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-cols .macro-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Entreno: acción principal y accesos en la misma fila. */
+  #summary:has(> .train-start) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+  #summary:has(> .train-start) > * { grid-column: 1 / -1; margin: 0; }
+  #summary > .train-start { grid-column: 1 !important; min-height: 48px; font-size: 16px; }
+  #summary > .sheet-jumps { grid-column: 2 !important; }
+  #history { margin-bottom: 20px; }
+  #exerciseList { margin-top: 12px; }
+
+  /* Comida › Registro: capturar a la izquierda, resultado del día a la derecha. */
+  .program:has(> .one-tap, > .quick-repeat):has(> .day-log) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; gap: 12px; align-items: start; }
+  .program:has(> .day-log) > .subtabs { grid-column: 1 / -1; }
+  .program:has(> .one-tap, > .quick-repeat) > .day-log { grid-column: 2; grid-row: 2 / span 20; }
+  .program:has(> .one-tap, > .quick-repeat):has(> .day-log) > article { margin: 0; }
+  .program:has(> .one-tap, > .quick-repeat):has(> .day-log) > :not(.day-log):not(.subtabs) { grid-column: 1; }
+  .day-log .macro-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quick-repeat .card-head { align-items: center; }
+  .one-tap .ot-chip { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  .day-log .food-log { display: block; }
+  .day-log .food-log .btn-row { justify-content: flex-start; margin-top: 6px; }
+
+  /* Metas: áreas en dos columnas. */
+  .program:has(> .goal-area) { display: block; columns: 2; column-gap: 12px; }
+  .program:has(> .goal-area) > :not(.goal-area) { column-span: all; }
+  .program:has(> .goal-area) > .dash-top { margin-bottom: 12px; }
+  .program > .goal-area { break-inside: avoid; margin: 0 0 12px; }
+
+  /* Progreso */
+  .wp-foot { margin-top: 4px; }
+
+  /* Perfil: mismo ancho que el resto, con la identidad fija a la izquierda. */
+  #settings:not([hidden]) { max-width: none; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px 24px; align-items: start; }
+  #settings > * { grid-column: 2; min-width: 0; }
+  #settings > #personalHead { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 76px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 17px; }
+}

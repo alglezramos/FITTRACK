@@ -154,7 +154,8 @@ const whoopExtra = (w) => {
       canToday = !!FitCalendar.position(program.start, today()),
       canYest = !!FitCalendar.position(program.start, C.datePlus(today(), -1));
     // r90: tira semanal L–D con estado de cada día.
-    const letters = ["L", "M", "M", "J", "V", "S", "D"];
+    // r149: la letra sale de la fecha; un programa puede empezar cualquier día de la semana.
+    const letterOf = (day) => "DLMMJVS"[new Date(day + "T12:00:00Z").getUTCDay()];
     const status = (day) => {
       const d = program.diary[day];
       if (d && d.closed) return "done";
@@ -162,12 +163,12 @@ const whoopExtra = (w) => {
       return "none";
     };
     const strip = dt
-      ? `<span class="wk-strip"><button type="button" class="wk-arrow" data-wk-shift="-1" ${w <= 1 ? "disabled" : ""} aria-label="Semana anterior">‹</button>${letters
-          .map((l, i) => {
+      ? `<span class="wk-strip"><button type="button" class="wk-arrow" data-wk-shift="-1" ${w <= 1 ? "disabled" : ""} aria-label="Semana anterior">‹</button>${[0, 1, 2, 3, 4, 5, 6]
+          .map((i) => {
             const day = FitCalendar.date(program.start, w, i),
               st = status(day),
               fut = day > today();
-            return `<button type="button" class="wk-day is-${st}${i === program.recordDay ? " is-sel" : ""}${day === today() ? " is-today" : ""}${fut ? " is-future" : ""}" data-wk-day="${i}" aria-pressed="${i === program.recordDay}" aria-label="${escape(niceDate(day))}${st === "done" ? " · completo" : st === "part" ? " · pendiente" : " · sin registro"}"><small>${l}</small><b>${Number(day.slice(8))}</b><i></i></button>`;
+            return `<button type="button" class="wk-day is-${st}${i === program.recordDay ? " is-sel" : ""}${day === today() ? " is-today" : ""}${fut ? " is-future" : ""}" data-wk-day="${i}" aria-pressed="${i === program.recordDay}" aria-label="${escape(niceDate(day))}${st === "done" ? " · completo" : st === "part" ? " · pendiente" : " · sin registro"}"><small>${letterOf(day)}</small><b>${Number(day.slice(8))}</b><i></i></button>`;
           })
           .join("")}<button type="button" class="wk-arrow" data-wk-shift="1" ${w >= W() ? "disabled" : ""} aria-label="Semana siguiente">›</button></span><span class="wk-meta"><span>Semana ${w} de ${W()} · <b>${escape(niceDate(dt))}</b></span>${canToday && dt !== today() ? ' <button type="button" class="go-today" data-go-today>Hoy</button>' : ""}${canYest && dt !== C.datePlus(today(), -1) ? ' <button type="button" class="go-today" data-go-yesterday>Ayer</button>' : ""}</span><span class="wk-legend"><span><i class="is-done"></i>Completo</span><span><i class="is-part"></i>Pendiente</span><span><i class="is-none"></i>Sin registro</span></span>`
       : "";
@@ -547,7 +548,7 @@ const whoopExtra = (w) => {
     const wi = d.whoopInfo || {}, cd = (program.coachDays || {})[dt] || {}, en = cd.checkin ? Number(cd.energy) : 0, future = dt > today();
     const num = (v, u = "") => (v == null || v === "" ? "—" : String(v).replace(".", ",") + u);
     const feelCard = `<article class="dash-card feel-card" id="sec-feel"><div class="dash-head"><span>Cómo estás hoy</span><strong>${wi.final === false ? "Whoop en curso" : C.has(d.whoop) ? "Whoop" : "Sin datos del Whoop"}</strong></div><div class="feel-stats"><div><strong>${num(wi.recovery, " %")}</strong><span>Recuperación</span></div><div><strong>${num(wi.sleepH, " h")}</strong><span>Sueño</span></div><div><strong>${num(wi.strain)}</strong><span>Strain</span></div></div><div class="feel-energy" role="group" aria-label="Energía de 1 a 5"><span class="tiny subtle">Energía</span>${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="feel-chip${n === en ? " on" : ""}" data-energy-quick="${n}" aria-pressed="${n === en}" aria-label="Energía ${n} de 5" ${future ? "disabled" : ""}>${n}</button>`).join("")}<span class="tiny subtle">1 muy baja · 5 excelente</span></div>${cd.checkin && cd.pain && cd.pain !== "none" ? `<p class="tiny subtle">Molestia registrada: ${escape(cd.pain === "other" ? cd.painOther || "otra zona" : { shoulder: "hombro", knee: "rodilla", back: "espalda", neck: "cuello", leg: "pierna" }[cd.pain] || cd.pain)}</p>` : ""}<button type="button" class="quiet tiny" data-jump="sec-checkin">${cd.checkin ? "Cambiar molestias" : "Registrar molestias"}</button></article>`;
-    return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}${feelCard}${todoCard}${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}${progCard}${forecastCard()}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
+    return `<article id="sec-day" class="dash-top"><div class="eyebrow">HOY · SEMANA ${week()} DE ${W()} · META −${C.GOAL_KG} KG</div><h2>${escape(niceDate(dt))}</h2>${dt !== today() ? "<p><button data-go-today>↩ Volver a hoy</button></p>" : ""}</article>${FitStore.backupNotice()}<div class="home-cols"><div>${feelCard}${todoCard}</div><div>${window.FitMacros.dailyHtml(d)}<div class="dash-grid">${kcalCard}${actCard}</div></div></div><div class="dash-grid">${progCard}${forecastCard()}</div>${nutrition.renderQuick()}<div class="sec" id="sec-checkin">${coach.render()}</div>`;
   }
   insights = window.createFitPanel({ getProgram: () => program, week, today, escape, weightOn, bar, kcalTarget });
   explorer = window.createProgressExplorer({getProgram:()=>program,getStrength:()=>state,week,today,weightOn,escape,root,rerender:show,challenges,weekReview,weightEditor:weight,
