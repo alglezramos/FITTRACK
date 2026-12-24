@@ -369,13 +369,14 @@
     const object = (v) => v && typeof v === "object" && !Array.isArray(v);
     const num = (v) => v === "" || v == null || Number.isFinite(Number(v));
     if (!object(s) || !object(s.weights) || !object(s.completed)) throw Error("Fuerza no válida");
+    if(s.workoutHistory!==undefined&&g.EvoSession)g.EvoSession.validateHistory(s.workoutHistory);
     const plans=s.gymPlans??{};
     if(!object(plans)) throw Error("Biblioteca de rutinas no válida");
     for(const [id,p] of Object.entries(plans)){
       if(!Number.isSafeInteger(+id)||+id<4||String(+id)!==id||!object(p)||typeof p.name!=="string"||
         !Array.isArray(p.items)||!p.items.length||p.items.length>100||
         p.items.some(x=>!object(x)||typeof x.key!=="string"||!Number.isInteger(x.n)||x.n<1||x.n>20||
-          !Number.isInteger(x.reps)||x.reps<1||x.reps>200||(g.EvoCatalog&&!g.EvoCatalog.some(e=>e.id===x.key)))||
+          !Number.isInteger(x.reps)||x.reps<1||x.reps>200||(x.weightLb!==undefined&&(!Number.isFinite(x.weightLb)||x.weightLb<=0||x.weightLb>2000))||(x.restSec!==undefined&&(!Number.isInteger(x.restSec)||x.restSec<0||x.restSec>600))||(g.EvoCatalog&&!g.EvoCatalog.some(e=>e.id===x.key)))||
         new Set(p.items.map(x=>x.key)).size!==p.items.length)throw Error("Rutina guardada no válida");
     }
     if(s.gymActive!==undefined&&(!Array.isArray(s.gymActive)||s.gymActive.length!==2||
