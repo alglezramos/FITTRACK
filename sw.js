@@ -1,4 +1,4 @@
-const CACHE = "fittrack-r163-temas";
+const CACHE = "fittrack-r167-entrenamiento";
 const FILES = [
   "./",
   "./index.html",
@@ -12,6 +12,9 @@ const FILES = [
   "./style.css",
   "./theme.js",
   "./theme.css",
+  "./session.js",
+  "./session.css",
+  "./celebration.js",
   "./app.js",
   "./gym-ai.js",
   "./studio.js",
