@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const dir=fs.existsSync(path.join(__dirname,"session.js"))?__dirname:path.join(__dirname,"..");
+const src=f=>fs.readFileSync(path.join(dir,f),"utf8");
+const C=vm.createContext({console,Date,document:{addEventListener(){}},addEventListener(){},localStorage:{getItem(){return null}},FitStore:{get(){return {}}},EXERCISES:[],EvoPerformance:{records:()=>[]}});C.window=C;
+vm.runInContext(src("session.js"),C);vm.runInContext(src("workout-mode.js"),C);vm.runInContext(src("core.js"),C);vm.runInContext(src("celebration.js"),C);
+const S=C.EvoSession;const clock=S.clock(1000);clock.rest(4000);clock.stopRest(7000);clock.pause(9000);assert.equal(clock.read(20000).elapsed,8);clock.resume(20000);assert.equal(clock.read(25000).elapsed,13);assert.equal(clock.read(25000).rest,3);assert.equal(clock.read(25000).active,10);
+const before=[{id:"custom-4-press",name:"Press",load:true,n:3,done:false,sets:[{done:true,w:50,r:10},{done:false,w:50,r:10}]}];
+const after=[{...before[0],sets:[{done:true,w:50,r:10},{done:true,w:60,r:12},{done:false,w:90,r:3}]}];
+const baseline={"load:press":{value:55,date:"2026-12-20",name:"Press",unit:"lb"}};
+const newRec={"load:press":{value:60,date:"2026-12-23",on:"2026-12-23",name:"Press",unit:"lb"},"load:other":{value:100,date:"2026-12-23",on:"2026-12-23",name:"Other",unit:"lb"}};
+const info=S.summarize(before,after,{elapsed:13,rest:3,active:10},baseline,newRec);assert.equal(info.totalSets,1);assert.equal(info.totalReps,12);assert.equal(info.volumeLb,720);assert.equal(info.records.length,1);assert.equal(info.completed,0);assert.equal(S.summarize(after,after,{elapsed:1,rest:0,active:1}).totalSets,0);
+const session={id:"ws-test",name:"<Rutina>",date:"2026-12-23",...info};assert.equal(S.validateHistory([session]).length,1);assert.throws(()=>S.validateHistory([session,session]));assert.throws(()=>S.validateHistory([{...session,active:11}]));assert.ok(S.report(session).includes("&lt;Rutina&gt;"));assert.ok(S.history([session],"kg").includes("Sesiones recientes"));
+const nx=C.EvoWorkoutMode._nextSet([],null,{show:70,r:10},{n:3,reps:12,weightLb:80},v=>v/2);assert.equal(nx.w,40);
+const strength={day:4,week:1,weights:{},completed:{},gymPlans:{4:{name:"A",items:[{key:"press",n:3,reps:10,weightLb:80,restSec:0}]}},workoutHistory:[session]};assert.equal(C.FitCore.validateStrength(strength).day,4);assert.throws(()=>C.FitCore.validateStrength({...strength,gymPlans:{4:{name:"A",items:[{key:"press",n:3,reps:10,restSec:601}]}}}));
+const ch=C.EvoCelebration.changes({awards:{},records:baseline},{awards:{"challenge-one":{type:"challenge",name:"Reto",date:"2026-12-23"}},records:newRec},"2026-12-23");assert.equal(ch.length,2);
+console.log("PASS: pause/resume, rest, session deltas, volume, record comparison, backup validation, target weight, celebration and escaping");
