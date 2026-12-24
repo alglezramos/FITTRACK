@@ -21,7 +21,7 @@
     <label${editing?" hidden":""}>Al guardar<select id="gymSlot"><option value="0">Guardar en Mis rutinas</option><option value="1">Guardar y seleccionar para hoy</option></select></label>
     <p>${editing?"Los cambios valen desde hoy. Tus entrenos registrados se conservan.":"Tus rutinas quedan disponibles en Mis rutinas. Crear una variante conserva el historial de la original."}</p>
     ${extras.length?`<fieldset class="gym-extras"><legend>Además de los ejercicios</legend>${extras.map(x=>`<label><input type="checkbox" data-extra="${esc(x.id)}" ${skip.has(x.id)?"":"checked"}><span>${esc(x.name)}</span></label>`).join("")}</fieldset>`:""}
-    ${editing&&editing<4?"":`<div class="gym-goals"><b>Sumar a mis retos</b><div>${Object.entries(GOAL_NAMES).map(([k,v])=>`<button type="button" data-add-goal="${k}">＋ ${v}</button>`).join("")}</div></div>`}
+    ${editing&&editing<4?"":`<label class="gym-emom"><input type="checkbox" id="gymEmom" ${state.gymPlans?.[source]?.emom?"checked":""}><span>Formato EMOM · una serie por minuto, con reloj</span></label><div class="gym-goals"><b>Sumar a mis retos</b><div>${Object.entries(GOAL_NAMES).map(([k,v])=>`<button type="button" data-add-goal="${k}">＋ ${v}</button>`).join("")}</div></div>`}
     <div id="gymRows"></div><button class="cta" id="gymSave">${editing?"Guardar cambios":"Guardar rutina"}</button>
 </form>`;
     const goalOf=key=>gymBase.has(key)?null:exerciseBase(key)?.goal||null;
@@ -99,6 +99,7 @@
       const plan={name:$("gymName").value.trim()||"Rutina "+(r-3),items};
       if(!items.some(x=>!goalOf(x.key))){window.EvoInteraction?.toast("Agrega al menos un ejercicio de la biblioteca.");return;}
       if(r>3){
+        plan.emom=$("gymEmom").checked;
         plan.goals=items.flatMap(({key,n,reps},at)=>goalOf(key)?[{goal:goalOf(key),n,reps,at}]:[]);
         plan.items=items.filter(x=>!goalOf(x.key));
       }

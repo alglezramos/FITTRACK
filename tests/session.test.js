@@ -13,4 +13,8 @@ const session={id:"ws-test",name:"<Rutina>",date:"2026-12-23",...info};assert.eq
 const nx=C.EvoWorkoutMode._nextSet([],null,{show:70,r:10},{n:3,reps:12,weightLb:80},v=>v/2);assert.equal(nx.w,40);
 const strength={day:4,week:1,weights:{},completed:{},gymPlans:{4:{name:"A",items:[{key:"press",n:3,reps:10,weightLb:80,restSec:0}]}},workoutHistory:[session]};assert.equal(C.FitCore.validateStrength(strength).day,4);assert.throws(()=>C.FitCore.validateStrength({...strength,gymPlans:{4:{name:"A",items:[{key:"press",n:3,reps:10,restSec:601}]}}}));
 const ch=C.EvoCelebration.changes({awards:{},records:baseline},{awards:{"challenge-one":{type:"challenge",name:"Reto",date:"2026-12-23"}},records:newRec},"2026-12-23");assert.equal(ch.length,2);
+// r170: reloj EMOM.
+const W=C.EvoWorkoutMode;assert.deepEqual(Array.from(W._emomSequence([2,1,3],false)),[0,0,1,2,2,2]);assert.deepEqual(Array.from(W._emomSequence([2,1,3],true)),[0,1,2,0,2,2]);
+assert.equal(W._emomAt(-4200,30).left,5);assert.equal(W._emomAt(0,30).left,60);assert.equal(W._emomAt(59999,30).left,1);assert.equal(W._emomAt(60000,30).m,1);assert.equal(W._emomAt(30*60000,30).phase,"end");
+assert.throws(()=>C.FitCore.validateStrength({...strength,gymPlans:{4:{...strength.gymPlans[4],emom:"si"}}}));
 console.log("PASS: pause/resume, rest, session deltas, volume, record comparison, backup validation, target weight, celebration and escaping");

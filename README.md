@@ -1,3 +1,7 @@
+# EVÓ r170 · Reloj EMOM
+
+Una rutina propia puede marcarse como EMOM (`gymPlans[].emom`). Al empezar, el reloj avisa cada minuto con sonido y vibración y cambia solo a la serie siguiente, por ejercicio o en circuito. «Hecha» registra la serie; al final se pueden registrar las que no se marcaron, solo si la persona confirma que las hizo. El tiempo sale de la hora del dispositivo, así que no se atrasa si la pantalla se apaga.
+
 # EVÓ r169 · Retos en tus rutinas
 
 Las rutinas propias pueden incluir push-ups, sentadillas, abdominales y pull-ups en cualquier posición, por rondas (`gymPlans[].goals`). Al completarlos, el total se suma una sola vez a Retos.

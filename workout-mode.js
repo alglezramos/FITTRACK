@@ -50,6 +50,119 @@
     return -1;
   };
 
+  // ── r170 · Reloj EMOM: cada minuto toca una serie; lo que sobra del minuto es descanso ──
+  const ORDER_KEY = "evo.emomOrden", LEAD = 10000, MIN = 60000;
+  // Orden de los minutos. counts: series por ejercicio. «blocks»: todas seguidas; «circuit»: una de cada uno por vuelta. Pura.
+  function emomSequence(counts, circuit) {
+    const out = [];
+    if (!circuit) counts.forEach((n, j) => { for (let k = 0; k < n; k++) out.push(j); });
+    else for (let k = 0, top = Math.max(0, ...counts); k < top; k++) counts.forEach((n, j) => { if (k < n) out.push(j); });
+    return out;
+  }
+  // Momento del reloj: antes de empezar, minuto en curso y segundos que le quedan. Pura.
+  function emomAt(ms, total) {
+    if (ms < 0) return { phase: "lead", m: -1, left: Math.ceil(-ms / 1000) };
+    const m = Math.floor(ms / MIN);
+    return m >= total ? { phase: "end", m: total, left: 0 } : { phase: "work", m, left: 60 - Math.floor((ms % MIN) / 1000) };
+  }
+  let emom = null, emomTimer = null, audio = null;
+  const goalDone = (x) => (T().done(x.id) ? num(T().value(x.id)) : 0);
+  const rounds = (x) => (T().isLoad(x.id) ? T().target(x.id).n : x.goal && x.n && x.reps ? x.n : 0);
+  const repsOf = (x) => (T().isLoad(x.id) ? T().target(x.id).reps : x.reps);
+  const leftRounds = (x) => (T().isLoad(x.id) ? Math.max(0, rounds(x) - (T().sets(x.id) || []).filter((z) => z && z.done).length) : rounds(x) ? Math.max(0, Math.ceil((x.n * x.reps - goalDone(x)) / x.reps)) : 0);
+  function emomSetup() {
+    const l = list(), pend = l.map(leftRounds), resumed = pend.some((n, j) => n < rounds(l[j])) && pend.some((n) => n);
+    let circuit = false;
+    try { circuit = localStorage.getItem(ORDER_KEY) === "circuit"; } catch {}
+    const w = {};
+    for (const x of l) if (T().isLoad(x.id)) w[x.id] = nextSet([...(T().sets(x.id) || []), { done: false }].filter((z) => z), T().prev(x.id), T().suggest(x.id), { ...T().target(x.id), n: 1 }, T().show).w;
+    return { counts: pend.some((n) => n) ? pend : l.map(rounds), circuit, w, resumed, seq: null, hits: {} };
+  }
+  function beep(freq, ms) {
+    try {
+      const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+      o.frequency.value = freq; v.gain.setValueAtTime(0.35, t); v.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
+      o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + ms / 1000);
+    } catch {}
+  }
+  function emomBegin() {
+    const l = list(), miss = l.find((x, j) => emom.counts[j] && T().isLoad(x.id) && !(num(emom.w[x.id]) > 0));
+    if (miss) { g.EvoInteraction?.toast("Pon el peso de " + miss.name + "."); return; }
+    try { localStorage.setItem(ORDER_KEY, emom.circuit ? "circuit" : "blocks"); } catch {}
+    try { audio = new (g.AudioContext || g.webkitAudioContext)(); audio.resume?.(); } catch { audio = null; }
+    emom.seq = emomSequence(emom.counts, emom.circuit);
+    emom.t0 = Date.now() + LEAD; emom.paused = 0; emom.pausedAt = null; emom.last = ""; emom.beeped = "";
+    session.clock = g.EvoSession.clock(emom.t0);
+    beep(660, 120);
+    emomTimer = setInterval(emomTick, 200);
+    paint();
+  }
+  const clockText = (n) => (n >= 60 ? "1:00" : "0:" + String(n).padStart(2, "0"));
+  const emomNow = () => emomAt((emom.pausedAt ?? Date.now()) - emom.t0 - emom.paused, emom.seq.length);
+  function emomTick() {
+    if (!open || !emom || !emom.seq || emom.pausedAt || finished) return;
+    const s = emomNow(), key = s.phase + s.m;
+    if (key !== emom.last) {
+      emom.last = key;
+      if (s.phase !== "lead") { session.clock.stopRest(); beep(s.phase === "end" ? 1320 : 990, 500); try { navigator.vibrate && navigator.vibrate(s.phase === "end" ? [300, 120, 300] : 250); } catch {} }
+      if (s.phase === "end") { session.clock.pause(); clearInterval(emomTimer); emomTimer = null; }
+      return paint();
+    }
+    const el = document.getElementById("emomLeft");
+    if (el) el.textContent = s.phase === "lead" ? s.left : clockText(s.left);
+    if (s.left <= 3 && emom.beeped !== key + s.left) { emom.beeped = key + s.left; beep(660, 120); }
+  }
+  // Registra la serie de un minuto: con carga, la siguiente serie pendiente; en un reto, suma las repeticiones de la ronda.
+  function emomMark(m) {
+    if (emom.hits[m]) return true;
+    const x = list()[emom.seq[m]];
+    if (T().isLoad(x.id)) {
+      const sets = T().sets(x.id) || [], free = sets.findIndex((z) => !(z && z.done)), i = free < 0 ? sets.length : free;
+      if (!T().markSet(x.id, i, emom.w[x.id], repsOf(x))) return false;
+      emom.hits[m] = { id: x.id, i };
+    } else {
+      const prev = goalDone(x);
+      if (!T().markSimple(x.id, prev + x.reps, true)) return false;
+      emom.hits[m] = { id: x.id, prev };
+    }
+    return true;
+  }
+  function emomUndo(m) {
+    const h = emom.hits[m];
+    if (!h) return;
+    if (h.i != null ? T().unmarkSet(h.id, h.i) : h.prev ? T().markSimple(h.id, h.prev, true) : T().markSimple(h.id, 0, false)) delete emom.hits[m];
+  }
+  function emomPause(on) {
+    if (!emom?.seq) return;
+    if (on) emom.pausedAt = Date.now();
+    else if (emom.pausedAt) { emom.paused += Date.now() - emom.pausedAt; emom.pausedAt = null; }
+  }
+  function emomHtml() {
+    const l = list(), unit = T().unit(), head = (t) => '<div class="tr-head"><button type="button" class="tr-x" data-tr-close aria-label="Salir del EMOM">×</button><div><small>EMOM</small><b>' + esc(t) + "</b></div><span></span></div>";
+    if (!emom.seq) {
+      const total = emom.counts.reduce((a, b) => a + b, 0);
+      return head(T().dayName()) + '<section class="tr-card"><h2 class="tr-name">' + total + (total === 1 ? " minuto" : " minutos") + "</h2><p class=\"tr-label\">" + (emom.resumed ? "Continúas donde lo dejaste. " : "") + 'Cada minuto suena un aviso: haz la serie y descansa lo que sobre.</p>' +
+        '<div class="tr-row emom-order"><button type="button" data-emom-order="blocks" aria-pressed="' + !emom.circuit + '">Por ejercicio<small>todas sus series seguidas</small></button><button type="button" data-emom-order="circuit" aria-pressed="' + emom.circuit + '">Circuito<small>cambia cada minuto</small></button></div>' +
+        '<ul class="emom-list">' + l.map((x, j) => emom.counts[j] ? "<li><div><b>" + esc(x.name) + "</b><small>" + emom.counts[j] + " min · " + repsOf(x) + " reps por minuto</small></div>" + (T().isLoad(x.id) ? '<label><input type="number" inputmode="decimal" min="0" step="0.5" data-emom-w="' + esc(x.id) + '" value="' + (emom.w[x.id] ?? "") + '" placeholder="0" aria-label="Peso de ' + esc(x.name) + '"><small>' + unit + "</small></label>" : "<span>Reto</span>") + "</li>" : "").join("") + "</ul>" +
+        '<button type="button" class="tr-big" data-emom-start>▶ Empezar</button><button type="button" class="linkish tr-undo" data-emom-off>Entrenar sin reloj</button></section>';
+    }
+    const s = emomNow(), n = emom.seq.length, hitN = Object.keys(emom.hits).length;
+    if (s.phase === "end") {
+      const miss = n - hitN;
+      return head("Terminado") + '<div class="tr-finish">🎉 ' + n + " minutos<br><small>Marcaste " + hitN + " de " + n + " series.</small>" +
+        (miss ? '<button type="button" class="tr-big" data-emom-all>Sí hice las ' + miss + ' que faltan</button><button type="button" class="linkish" data-tr-finish>Guardar solo las marcadas</button>' : '<button type="button" class="tr-big" data-tr-finish>Ver resumen</button>') + "</div>";
+    }
+    const m = Math.max(0, s.m), x = l[emom.seq[m]], nx = l[emom.seq[m + 1]], hit = emom.hits[s.m], paused = !!emom.pausedAt;
+    const what = (e) => repsOf(e) + " reps" + (T().isLoad(e.id) ? " · " + T().fmt(emom.w[e.id]) + " " + unit : "");
+    return head(s.phase === "lead" ? "Prepárate" : "Minuto " + (m + 1) + " de " + n) +
+      '<div class="tr-session-actions"><button type="button" data-tr-pause>' + (paused ? "Reanudar" : "Pausar") + '</button><button type="button" data-tr-finish>Finalizar sesión</button></div>' +
+      '<div class="emom-bar" role="progressbar" aria-label="Avance del EMOM" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + m + '"><i style="width:' + ((m / n) * 100).toFixed(1) + '%"></i></div>' +
+      '<section class="tr-card emom-card' + (hit ? " is-hit" : "") + '"><b id="emomLeft" class="tr-clock">' + (s.phase === "lead" ? s.left : clockText(s.left)) + "</b>" +
+      '<span class="tr-kind">' + (s.phase === "lead" ? "EMPIEZAS CON" : paused ? "EN PAUSA" : hit ? "DESCANSA" : "AHORA") + '</span><h2 class="tr-name">' + esc(x.name) + '</h2><p class="emom-what">' + what(x) + "</p>" +
+      (s.phase === "lead" || paused ? "" : hit ? '<button type="button" class="linkish tr-undo" data-emom-undo>Deshacer</button>' : '<button type="button" class="tr-big" data-emom-hit>✓ Hecha</button>') +
+      '<p class="tr-hint">' + (nx ? "Sigue: " + (nx === x ? "otra serie igual" : esc(nx.name) + " · " + what(nx)) : "Último minuto") + "</p></section>";
+  }
+
   async function keepAwake() {
     try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener?.("release", () => (wake = null)); } } catch { wake = null; }
   }
@@ -66,12 +179,13 @@
     draft = null; lastAction = null; open = true;finished=null;
     session={id:"ws-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),date:T().date(),routine:T().routineId(),cycle:T().cycleId(),name:T().dayName(),clock:g.EvoSession.clock(),before:g.EvoSession.snapshot(T()),prior:T().recordMap()};
     clockTimer=setInterval(updateClock,500);
+    emom=T().emom?.()?emomSetup():null;
     document.body.classList.add("train-open");
     keepAwake();
     paint();
   }
   function close() {
-    open = false; stopRest();clearInterval(clockTimer);clockTimer=null;session=null;finished=null;
+    open = false; stopRest();clearInterval(emomTimer);emomTimer=null;emom=null;try{audio?.close();}catch{}audio=null;clearInterval(clockTimer);clockTimer=null;session=null;finished=null;
     document.getElementById("trainMode")?.remove();
     document.body.classList.remove("train-open");
     releaseAwake();
@@ -80,8 +194,8 @@
   function updateClock(){const el=document.getElementById("trainElapsed");if(el&&session)el.textContent=g.EvoSession.duration(session.clock.read().elapsed);}
   function finish(){
     if(finished)return close();if(!sameSession()){g.EvoInteraction?.toast("La fecha o rutina cambió; vuelve a abrir el entrenamiento.");return close();}
-    stopRest();session.clock.pause();const data={id:session.id,name:session.name,date:session.date,...g.EvoSession.summarize(session.before,g.EvoSession.snapshot(T()),session.clock.read(),session.prior,T().recordMap())};
-    if(!data.exercises.length){if(confirm("No hay ejercicios nuevos registrados. ¿Salir sin guardar resumen?"))close();else{session.clock.resume();paint();}return;}
+    stopRest();session.clock.pause();emomPause(true);const data={id:session.id,name:session.name,date:session.date,...g.EvoSession.summarize(session.before,g.EvoSession.snapshot(T()),session.clock.read(),session.prior,T().recordMap())};
+    if(!data.exercises.length){if(confirm("No hay ejercicios nuevos registrados. ¿Salir sin guardar resumen?"))close();else{emomPause(false);if(!emom?.seq||emomNow().phase!=="end")session.clock.resume();paint();}return;}
     if(!T().saveWorkout(data)){paint();return;}T().closeDay?.();finished=data;clearInterval(clockTimer);paint();
   }
   function requestFinish(){if(finished)return close();if(confirm("¿Terminar la sesión y ver el resumen?"))finish();}
@@ -119,6 +233,7 @@
     if(!sameSession())return close();
     const l = list();
     if (!l.length) return close();
+    if(emom){const y=el.scrollTop;el.innerHTML=emomHtml();el.scrollTop=y;return;}
     if (idx >= l.length) idx = l.length - 1;
     const x = l[idx];
     const unit = T().unit();
@@ -202,7 +317,16 @@
     if (!b) return;
     const l = list(), x = l[idx];
     readDraft();
-    if (b.hasAttribute("data-tr-close")) return requestFinish();
+    if (b.hasAttribute("data-tr-close")) return emom && !emom.seq ? close() : requestFinish();
+    if (emom && !finished) {
+      if (b.dataset.emomOrder) { emom.circuit = b.dataset.emomOrder === "circuit"; return paint(); }
+      if (b.hasAttribute("data-emom-start")) return emomBegin();
+      if (b.hasAttribute("data-emom-off")) { emom = null; return paint(); }
+      if (b.hasAttribute("data-emom-hit")) { const s = emomNow(); if (s.phase === "work" && !emom.pausedAt && emomMark(s.m)) session.clock.rest(); return paint(); }
+      if (b.hasAttribute("data-emom-undo")) { emomUndo(emomNow().m); session.clock.stopRest(); return paint(); }
+      if (b.hasAttribute("data-emom-all")) { for (let m = 0; m < emom.seq.length; m++) if (!emomMark(m)) return paint(); return finish(); }
+      if (b.hasAttribute("data-tr-pause")) { const on = !emom.pausedAt; emomPause(on); if (on) session.clock.pause(); else session.clock.resume(); return paint(); }
+    }
     if(b.hasAttribute("data-tr-finish"))return finish();
     if(b.hasAttribute("data-tr-pause")){if(session.clock.paused())session.clock.resume();else{stopRest();session.clock.pause();}return paint();}
     if(!sameSession()||session.clock.paused())return;
@@ -241,10 +365,11 @@
     }
     if (b.hasAttribute("data-tr-unsimple")) { T().markSimple(x.id, 0, false); draft = null; return paint(); }
   });
-  document.addEventListener("keydown", (e) => { if (open && e.key === "Escape") requestFinish(); });
-  document.addEventListener("visibilitychange", () => { if (open && !document.hidden) { keepAwake(); tick(); } });
+  document.addEventListener("input", (e) => { const id = e.target.dataset?.emomW; if (emom && id) emom.w[id] = e.target.value === "" ? null : num(e.target.value); });
+  document.addEventListener("keydown", (e) => { if (open && e.key === "Escape") emom && !emom.seq ? close() : requestFinish(); });
+  document.addEventListener("visibilitychange", () => { if (open && !document.hidden) { keepAwake(); tick(); emomTick(); } });
   // Si los datos cambian por otra vía (sincronización, otra pestaña), se vuelve a pintar.
   g.addEventListener?.("evo:saved", () => { if (open && !rest) { readDraft(); paint(); } });
 
-  g.EvoWorkoutMode = { start, close, _nextSet: nextSet };
+  g.EvoWorkoutMode = { start, close, _nextSet: nextSet, _emomSequence: emomSequence, _emomAt: emomAt };
 })(typeof window !== "undefined" ? window : globalThis);

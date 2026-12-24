@@ -676,7 +676,7 @@ function renderNow() {
   const dayPct = setsTotal ? (setsDone / setsTotal) * 100 : pct(done, ex.length);
   // r120: las series de fuerza son la cifra principal; actividades y semana van en una línea secundaria.
   $("summary").innerHTML =
-    (ex.length && !(closed && !complete) ? '<button type="button" class="primary train-start" data-train-start>▶ Modo entrenando</button>' : "") +
+    (ex.length && !(closed && !complete) ? '<button type="button" class="primary train-start" data-train-start>'+(state.gymPlans?.[state.day]?.emom?'⏱ Empezar EMOM':'▶ Modo entrenando')+'</button>' : "") +
     '<nav class="sheet-jumps" aria-label="Ir a"><button type="button" data-jump-to="exerciseList">Fuerza</button><button type="button" data-jump-to="cardioEntry">Cardio</button><button type="button" data-jump-to="sec-retos">Retos</button></nav>' +
     (ex.length
       ? '<div class="str-strip"><div class="str-main"><span class="str-label">' +
@@ -1061,6 +1061,7 @@ window.EvoTrain = {
   list: () => routineEx(state.day),
   dayName: () => planName(state.day) || "",
   routineId:()=>state.day,
+  emom:()=>!!state.gymPlans?.[state.day]?.emom,
   cycleId:()=>FitStore.get("program")?.start||"",
   recordMap:()=>EvoSession.recordMap(EvoPerformance.records(FitStore.get("program")||{},state,undefined,[...EXERCISES,...(window.EvoCatalog||[])]),recordDate()),
   saveWorkout(summary){if(FitStore.isLocked())return false;const old=state.workoutHistory;const next=[...(old||[]),summary];try{EvoSession.validateHistory(next)}catch(e){alert(e.message);return false}state.workoutHistory=next;if(save()){render();return true}state.workoutHistory=old;return false;},
