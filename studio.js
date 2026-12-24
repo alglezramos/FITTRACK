@@ -39,13 +39,13 @@
     function rows(){
       count();
       $("gymSave").disabled=!items.length;
-      $("gymRows").innerHTML=items.map(({key,n,reps},i)=>`<div class="card">
+      $("gymRows").innerHTML=items.map(({key,n,reps,weightLb,restSec},i)=>`<div class="card">
       <div class="ai-review"><img width="50" height="50" alt="" src="${gymBase.get(key).image}"><b>${i+1}. ${esc(gymBase.get(key).name)}</b></div><div class="line">
       <label>Series<input data-i="${i}" data-field="n" type="number" inputmode="numeric" min="1" max="20" required value="${n}"></label>
       <label>Reps<input data-i="${i}" data-field="reps" type="number" inputmode="numeric" min="1" max="200" required value="${reps}"></label>
-      <button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
+      </div><div class="line evo-target-fields"><label>Peso objetivo (${state.inputUnit||"lb"})<input data-i="${i}" data-field="weightLb" type="number" inputmode="decimal" min="0" max="${state.inputUnit==="kg"?900:2000}" step="any" value="${weightLb?toShow(weightLb):""}" placeholder="Opcional"></label><label>Descanso (s)<input data-i="${i}" data-field="restSec" type="number" inputmode="numeric" min="0" max="600" step="1" value="${restSec??""}" placeholder="Automático"></label></div><div class="line"><button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
     }
-    $("gymRows").oninput=({target:t})=>{if(t.dataset.field)items[t.dataset.i][t.dataset.field]=t.value===""?"":Number(t.value)};
+    $("gymRows").oninput=({target:t})=>{const f=t.dataset.field;if(!f)return;const item=items[t.dataset.i];if(["weightLb","restSec"].includes(f)){if(t.value===""||(f==="weightLb"&&Number(t.value)===0))delete item[f];else item[f]=f==="weightLb"?toLb(Number(t.value)):Number(t.value);}else item[f]=t.value===""?"":Number(t.value)};
     $("gymRows").onclick=({target:t})=>{
       const {up,down,remove}=t.dataset;
       if(remove!=null)items.splice(+remove,1);

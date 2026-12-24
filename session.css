@@ -1,0 +1,23 @@
+/* r164–167, compatible con los dos temas. */
+.train .tr-session-clock{font-size:clamp(15px,4vw,22px);font-variant-numeric:tabular-nums;font-weight:750;white-space:nowrap;color:var(--accent)}
+.train .tr-session-actions{display:flex;gap:8px;justify-content:space-between;margin:8px 0}
+.train .tr-session-actions button{flex:1;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--text);min-height:44px;font-weight:650}
+.evo-session-summary{padding:14px 0;display:grid;gap:12px;color:var(--text)}
+.evo-session-summary h2,.evo-session-summary p,.evo-session-summary h3{margin:0}
+.evo-session-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.evo-session-metrics>div{display:grid;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.evo-session-metrics b{font-size:clamp(16px,4vw,22px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evo-session-metrics small{font-size:12px;color:var(--muted)}
+.evo-session-history{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.evo-session-history summary{cursor:pointer;padding:8px 0;font-weight:650;overflow-wrap:anywhere}
+.evo-session-history>details{border-top:1px solid var(--line)}
+.studio .evo-target-fields label{flex:1;min-width:0}
+#evoCelebrate{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2600;width:min(460px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:13px;background:var(--surface);color:var(--text);border:1px solid var(--accent);border-radius:14px;box-shadow:0 8px 26px #0003}
+#evoCelebrate[hidden]{display:none}
+#evoCelebrate strong{display:block;color:var(--accent);font-size:15px}
+#evoCelebrate div div{font-size:13px;overflow-wrap:anywhere}
+#evoCelebrate button{margin-left:auto;min-width:44px;min-height:44px;background:var(--surface-2);color:var(--text);border:0;border-radius:10px;font-size:21px}
+.evo-celebrate-mark{flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);border-radius:50%;width:44px;height:44px;font-size:25px}
+.evo-celebrate-in{animation:evo-celebrate-enter .35s ease-out both}
+@keyframes evo-celebrate-enter{from{opacity:0;transform:translate(-50%,-15px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.evo-celebrate-in{animation:none}}
