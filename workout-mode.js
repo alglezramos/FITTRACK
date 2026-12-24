@@ -22,6 +22,7 @@
     const pw = ps[i] && num(ps[i].w) > 0 ? ps[i] : [...ps].reverse().find((z) => z && num(z.w) > 0);
     const w = num(s.w) > 0 ? show(s.w)
       : lastDone ? show(lastDone.w)
+      : num(t.weightLb)>0 ? show(t.weightLb)
       : sug && num(sug.show) > 0 ? sug.show
       : pw ? show(pw.w) : null;
     const r = num(s.r) > 0 ? num(s.r)
@@ -36,6 +37,7 @@
   const unitLabel = (x) => ({ kcal: "kcal", min: "min", reps: "reps" })[x.unit] || x.unit || "";
 
   let open = false, idx = 0, draft = null, rest = null, restTimer = null, wake = null, lastAction = null;
+  let session=null, clockTimer=null, finished=null;
   const T = () => g.EvoTrain;
   const restSecs = () => { try { return Math.min(300, Math.max(15, Number(localStorage.getItem(REST_KEY)) || 90)); } catch { return 90; } };
   const setRestSecs = (v) => { try { localStorage.setItem(REST_KEY, String(v)); } catch {} };
@@ -56,29 +58,42 @@
   function start() {
     if (!T()) return;
     const l = list();
-    if (!l.length) return;
+    if (!l.length || open) return;
+    if(!T().date()){g.EvoInteraction?.toast("Configura una fecha de registro antes de entrenar.");return;}
+    if(g.FitStore?.isLocked())return;
     const p = firstPending(0);
     idx = p < 0 ? 0 : p;
-    draft = null; lastAction = null; open = true;
+    draft = null; lastAction = null; open = true;finished=null;
+    session={id:"ws-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),date:T().date(),routine:T().routineId(),cycle:T().cycleId(),name:T().dayName(),clock:g.EvoSession.clock(),before:g.EvoSession.snapshot(T()),prior:T().recordMap()};
+    clockTimer=setInterval(updateClock,500);
     document.body.classList.add("train-open");
     keepAwake();
     paint();
   }
   function close() {
-    open = false; stopRest();
+    open = false; stopRest();clearInterval(clockTimer);clockTimer=null;session=null;finished=null;
     document.getElementById("trainMode")?.remove();
     document.body.classList.remove("train-open");
     releaseAwake();
   }
+  function sameSession(){return session&&session.date===T().date()&&session.routine===T().routineId()&&session.cycle===T().cycleId();}
+  function updateClock(){const el=document.getElementById("trainElapsed");if(el&&session)el.textContent=g.EvoSession.duration(session.clock.read().elapsed);}
+  function finish(){
+    if(finished)return close();if(!sameSession()){g.EvoInteraction?.toast("La fecha o rutina cambió; vuelve a abrir el entrenamiento.");return close();}
+    stopRest();session.clock.pause();const data={id:session.id,name:session.name,date:session.date,...g.EvoSession.summarize(session.before,g.EvoSession.snapshot(T()),session.clock.read(),session.prior,T().recordMap())};
+    if(!data.exercises.length){if(confirm("No hay ejercicios nuevos registrados. ¿Salir sin guardar resumen?"))close();else{session.clock.resume();paint();}return;}
+    if(!T().saveWorkout(data)){paint();return;}finished=data;clearInterval(clockTimer);paint();
+  }
+  function requestFinish(){if(finished)return close();if(confirm("¿Terminar la sesión y ver el resumen?"))finish();}
   function go(j) { idx = Math.max(0, Math.min(list().length - 1, j)); draft = null; paint(); }
 
-  function startRest() {
-    stopRest();
-    rest = { until: Date.now() + restSecs() * 1000 };
+  function startRest(seconds=restSecs()) {
+    stopRest();if(!seconds)return;
+    session?.clock.rest();rest = { until: Date.now() + seconds * 1000, seconds };
     restTimer = setInterval(tick, 250);
     tick();
   }
-  function stopRest() { clearInterval(restTimer); restTimer = null; rest = null; }
+  function stopRest(end=Date.now()) { if(rest)session?.clock.stopRest(Math.min(end,rest.until));clearInterval(restTimer); restTimer = null; rest = null; }
   function tick() {
     if (!rest) return;
     const left = Math.max(0, Math.ceil((rest.until - Date.now()) / 1000));
@@ -100,6 +115,8 @@
       el.id = "trainMode"; el.className = "train"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Modo entrenando");
       document.body.append(el);
     }
+    if(finished){el.innerHTML=g.EvoSession.report(finished,T().unit())+'<button type="button" class="tr-big" data-tr-close>Volver a Entreno</button>';return;}
+    if(!sameSession())return close();
     const l = list();
     if (!l.length) return close();
     if (idx >= l.length) idx = l.length - 1;
@@ -111,11 +128,13 @@
     const kind = x.goal ? "RETO" : x.unit === "kcal" ? "CARDIO" : x.unit ? "ACTIVIDAD" : "EJERCICIO " + (idx + 1);
     let body = "";
 
-    if (rest) {
-      body = '<div class="tr-rest"><span class="tr-label">Descanso</span><b id="trainRestLeft" class="tr-clock">' + Math.floor(restSecs() / 60) + ":" + String(restSecs() % 60).padStart(2, "0") + '</b>' +
+    if(session.clock.paused()){
+      body='<div class="tr-rest"><p>Sesión en pausa</p><button type="button" class="tr-big" data-tr-pause>Reanudar</button></div>';
+    } else if (rest) {
+      body = '<div class="tr-rest"><span class="tr-label">Descanso</span><b id="trainRestLeft" class="tr-clock">' + g.EvoSession.duration(Math.max(0,Math.ceil((rest.until-Date.now())/1000))).slice(2) + '</b>' +
         '<div class="tr-row"><button type="button" data-tr-rest="-15">−15 s</button><button type="button" data-tr-rest="15">+15 s</button></div>' +
         '<button type="button" class="tr-big" data-tr-skip>Saltar descanso</button>' +
-        '<p class="tr-hint">Descanso por defecto: ' + restSecs() + ' s · <button type="button" class="linkish" data-tr-restdef="-15">−</button> <button type="button" class="linkish" data-tr-restdef="15">+</button></p></div>';
+        '<p class="tr-hint">Descanso de la serie: ' + rest.seconds + ' s · Predeterminado: ' + restSecs() + ' s · <button type="button" class="linkish" data-tr-restdef="-15">−</button> <button type="button" class="linkish" data-tr-restdef="15">+</button></p></div>';
     } else if (T().isLoad(x.id)) {
       const t = T().target(x.id), cur = T().sets(x.id), prev = T().prev(x.id), sug = T().suggest(x.id);
       const nx = nextSet(cur, prev, sug, t, T().show);
@@ -143,7 +162,7 @@
           '<label><input id="trR" type="number" inputmode="numeric" step="1" min="0" value="' + (draft.r ?? "") + '" aria-label="Repeticiones"><small>reps</small></label>' +
           '<button type="button" data-tr-r="1" aria-label="Más repeticiones">+</button></div>' +
           '<button type="button" class="tr-big" data-tr-set>✓ Serie hecha</button>' +
-          '<p class="tr-hint">' + esc(prevTxt) + "</p>" +
+          '<p class="tr-hint">' + esc(prevTxt) + (t.weightLb? " · Objetivo: "+esc(T().fmt(T().show(t.weightLb)))+" "+esc(unit):"") + "</p>" +
           (doneSets.length ? '<button type="button" class="linkish tr-undo" data-tr-undo="' + lastDoneIdx + '">Deshacer última serie</button>' : "");
       }
     } else {
@@ -158,9 +177,10 @@
     }
 
     el.innerHTML =
-      '<div class="tr-head"><button type="button" class="tr-x" data-tr-close aria-label="Salir del modo entrenando">×</button><div><small>' + esc(T().dayName()) + "</small><b>" + doneCount + " / " + l.length + ' hechos</b></div><span></span></div>' +
+      '<div class="tr-head"><button type="button" class="tr-x" data-tr-close aria-label="Salir del modo entrenando">×</button><div><small>' + esc(T().dayName()) + "</small><b>" + doneCount + " / " + l.length + ' hechos</b></div><span id="trainElapsed" class="tr-session-clock">' + g.EvoSession.duration(session.clock.read().elapsed) + '</span></div>' +
+      '<div class="tr-session-actions"><button type="button" data-tr-pause>' + (session.clock.paused()?"Reanudar":"Pausar") + '</button><button type="button" data-tr-finish>Finalizar sesión</button></div>' +
       '<div class="tr-dots">' + dots + "</div>" +
-      (allDone && !rest ? '<div class="tr-finish">🎉 Sesión completa<br><small>Todo quedó guardado en Entreno.</small><button type="button" class="tr-big" data-tr-close>Terminar</button></div>' : "") +
+      (allDone && !rest ? '<div class="tr-finish">🎉 Sesión completa<br><small>Todo quedó guardado en Entreno.</small><button type="button" class="tr-big" data-tr-finish>Ver resumen</button></div>' : "") +
       '<section class="tr-card">' +
       (x.image ? '<img class="tr-img" src="' + esc(x.image) + '" alt="">' : "") +
       '<span class="tr-kind">' + kind + '</span><h2 class="tr-name">' + esc(x.name) + "</h2>" + body + "</section>" +
@@ -182,7 +202,10 @@
     if (!b) return;
     const l = list(), x = l[idx];
     readDraft();
-    if (b.hasAttribute("data-tr-close")) return close();
+    if (b.hasAttribute("data-tr-close")) return requestFinish();
+    if(b.hasAttribute("data-tr-finish"))return finish();
+    if(b.hasAttribute("data-tr-pause")){if(session.clock.paused())session.clock.resume();else{stopRest();session.clock.pause();}return paint();}
+    if(!sameSession()||session.clock.paused())return;
     if (b.dataset.trGo != null) return go(Number(b.dataset.trGo));
     if (b.dataset.trW) { draft.w = Math.max(0, r1(num(draft.w) + num(b.dataset.trW))); return paint(); }
     if (b.dataset.trR) { draft.r = Math.max(0, num(draft.r) + num(b.dataset.trR)); return paint(); }
@@ -203,10 +226,10 @@
         g.EvoInteraction?.toast("✓ " + x.name + " completo");
         if (p >= 0) idx = p;
       }
-      if (firstPending(0) >= 0) startRest();
+      if (firstPending(0) >= 0) startRest(T().target(x.id).restSec??restSecs());
       return paint();
     }
-    if (b.dataset.trUndo != null) { stopRest(); T().unmarkSet(x.id, num(b.dataset.trUndo)); draft = null; return paint(); }
+    if (b.dataset.trUndo != null) { stopRest(); if(T().unmarkSet(x.id, num(b.dataset.trUndo)))draft = null; return paint(); }
     if (b.hasAttribute("data-tr-next")) { const p = firstPending(idx + 1); return go(p >= 0 ? p : Math.min(idx + 1, l.length - 1)); }
     if (b.hasAttribute("data-tr-simple")) {
       if (!(num(draft.v) > 0)) { g.EvoInteraction?.toast("Pon un valor."); return; }
@@ -218,7 +241,7 @@
     }
     if (b.hasAttribute("data-tr-unsimple")) { T().markSimple(x.id, 0, false); draft = null; return paint(); }
   });
-  document.addEventListener("keydown", (e) => { if (open && e.key === "Escape") close(); });
+  document.addEventListener("keydown", (e) => { if (open && e.key === "Escape") requestFinish(); });
   document.addEventListener("visibilitychange", () => { if (open && !document.hidden) { keepAwake(); tick(); } });
   // Si los datos cambian por otra vía (sincronización, otra pestaña), se vuelve a pintar.
   g.addEventListener?.("evo:saved", () => { if (open && !rest) { readDraft(); paint(); } });
