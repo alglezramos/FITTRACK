@@ -32,4 +32,11 @@ for(const r of [1,2,3,4])ev("deleteRoutine("+r+")");assert.equal(ev("routineList
 // Judo es una actividad de cardio; los planes anteriores se leen igual.
 assert.equal(ev('FitCore.cardioOf({judo:true,minutes:0})'),"Judo");assert.equal(ev('FitCore.cardioOf({judo:false,minutes:60})'),"Libre");assert.equal(ev('FitCore.cardioOf({cardio:"",judo:false,minutes:0})'),"");
 assert.equal(ev('FitCore.cardioLabel({cardio:"Nadar",minutes:45})'),"🏊 Nadar · 45 min");
+// r169: retos dentro de una rutina propia.
+ev('EXERCISES.push({id:"pu",day:1,unit:"reps",goal:"pushups",name:"Reto",sets:"50 push-ups"});state.routineDeleted={}');
+assert.equal(ev('activatePlan(9,0,{name:"EMOM",items:[{key:"press",n:5,reps:10}],goals:[{goal:"pushups",n:5,reps:8,at:0}]})'),true);
+assert.deepEqual(Array.from(ev("customRoutine(9).map(x=>x.id)")),["custom-9-pu","custom-9-press"]);
+assert.equal(parseInt(ev("customRoutine(9)[0].sets"),10),40);assert.equal(ev('exerciseBase("pu").goal'),"pushups");
+assert.doesNotThrow(()=>ev("FitCore.validateStrength(state)"));
+assert.throws(()=>ev('FitCore.validateStrength({...state,gymPlans:{9:{...state.gymPlans[9],goals:[{goal:"otro",n:1,reps:1,at:0}]}}})'),/Reto/);
 console.log("PASS: legacy A/B mappings, library, selection, saving, rollback, stable IDs, direct schedule, backup validation");

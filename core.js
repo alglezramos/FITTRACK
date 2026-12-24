@@ -378,6 +378,9 @@
         p.items.some(x=>!object(x)||typeof x.key!=="string"||!Number.isInteger(x.n)||x.n<1||x.n>20||
           !Number.isInteger(x.reps)||x.reps<1||x.reps>200||(x.weightLb!==undefined&&(!Number.isFinite(x.weightLb)||x.weightLb<=0||x.weightLb>2000))||(x.restSec!==undefined&&(!Number.isInteger(x.restSec)||x.restSec<0||x.restSec>600))||(g.EvoCatalog&&!g.EvoCatalog.some(e=>e.id===x.key)))||
         new Set(p.items.map(x=>x.key)).size!==p.items.length)throw Error("Rutina guardada no válida");
+      if(p.goals!==undefined&&(!Array.isArray(p.goals)||new Set(p.goals.map(x=>x?.goal)).size!==p.goals.length||
+        p.goals.some(x=>!object(x)||!["pushups","squats","abs","pullups"].includes(x.goal)||!Number.isInteger(x.n)||x.n<1||x.n>20||
+          !Number.isInteger(x.reps)||x.reps<1||x.reps>200||!Number.isInteger(x.at)||x.at<0||x.at>200)))throw Error("Reto de la rutina no válido");
     }
     if(s.gymActive!==undefined&&(!Array.isArray(s.gymActive)||s.gymActive.length!==2||
       s.gymActive[0]===s.gymActive[1]||s.gymActive.some(n=>!Number.isSafeInteger(n)||(![1,2].includes(n)&&!plans[n]))))

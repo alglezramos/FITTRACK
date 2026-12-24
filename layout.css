@@ -120,3 +120,5 @@
 .gym-extras label{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;margin:0}
 .gym-extras input{width:20px;height:20px;min-height:0;flex:none;margin:0}
 #gymPlan label[hidden]{display:none}
+.gym-goals{margin:12px 0}.gym-goals div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gym-goals button{flex:1 1 130px;min-height:44px}
+#gymRows .evo-target-fields[hidden]{display:none}

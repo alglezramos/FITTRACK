@@ -39,15 +39,25 @@ const defaultRoutine = (r) => {
   return [...extras.filter((x) => x.every === "start"), ...loads, ...extras.filter((x) => x.every !== "start")];
 };
 const gymBase = new Map((window.EvoCatalog || []).map(x=>[x.id,x]));
+// r169: una rutina propia puede llevar retos (push-ups, sentadillas…) entre sus ejercicios. Van en plan.goals
+// ({goal, n rondas, reps por ronda, at = posición}) y al completarlos se suman a Retos como en las rutinas A, B y C.
+const GOAL_NAMES={pushups:"Push-ups",squats:"Sentadillas",abs:"Abdominales",pullups:"Pull-ups"};
+const goalBase=goal=>EXERCISES.find(x=>x.goal===goal&&Object.hasOwn(GOAL_NAMES,goal));
 function customRoutine(r) {
   const plan = state.gymPlans?.[r];
   if (!Number.isSafeInteger(r) || r<4 || !Array.isArray(plan?.items)) return [];
-  return plan.items.flatMap(item=>{
+  const list=plan.items.flatMap(item=>{
     const {key,n,reps,weightLb,restSec}=item||{};
     const x = gymBase.get(key);
     if(!x || !Number.isInteger(n) || n<1 || n>20 || !Number.isInteger(reps) || reps<1 || reps>200) return [];
     return [{...x, id:"custom-"+r+"-"+key, day:r, sets:n+" series × "+reps,weightLb,restSec}];
   });
+  if(!list.length)return list;
+  for(const {goal,n,reps,at} of [...(plan.goals||[])].sort((a,b)=>a.at-b.at)){
+    const x=goalBase(goal);
+    if(x)list.splice(at,0,{...x,id:"custom-"+r+"-"+x.id,day:r,name:GOAL_NAMES[goal],sets:n*reps+" en total · "+n+" × "+reps,n,reps});
+  }
+  return list;
 }
 const planNumbers=()=>Object.keys(state.gymPlans||{}).map(Number).filter(r=>customRoutine(r).length);
 const planName=r=>state.routineEdits?.[r]?.name || DAY_NAMES[r-1] || String(state.gymPlans?.[r]?.name||"Mi rutina");
@@ -247,7 +257,7 @@ const target = (x) => {
 };
 function exById(id) {
   const m = /^custom-([0-9]+)-(.+)$/.exec(id);
-  return m ? customRoutine(+m[1]).find(x=>x.id===id) || gymBase.get(m[2]) : (state.routineEdits?.[state.day] && defaultRoutine(state.day).find(e=>e.id===id)) || exerciseBase(id);
+  return m ? customRoutine(+m[1]).find(x=>x.id===id) || exerciseBase(m[2]) : (state.routineEdits?.[state.day] && defaultRoutine(state.day).find(e=>e.id===id)) || exerciseBase(id);
 }
 const toShow = (lb) => (state.inputUnit === "kg" ? round1(lb / KG_TO_LB) : round1(lb));
 const toLb = (v) => (state.inputUnit === "kg" ? round1(v * KG_TO_LB) : round1(v));
@@ -727,7 +737,7 @@ function renderNow() {
             : ok
               ? '<span class="ex-chip is-done">✓ Hecha</span>'
               : '<span class="ex-chip">Pendiente</span>';
-        const sectionHead = x.goal && !(ex[i - 1] && ex[i - 1].goal)
+        const sectionHead = x.goal && !customRoutine(routine).length && !(ex[i - 1] && ex[i - 1].goal)
           ? '<div class="ex-section"><h3>Retos</h3><span>' + ex.filter((e) => e.goal && state.completed[weightKey(e.id)]).length + " de " + ex.filter((e) => e.goal).length + " · se suman solos a Progreso › Retos</span></div>"
           : "";
         return (

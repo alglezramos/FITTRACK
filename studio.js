@@ -10,7 +10,7 @@
     // r168: «Editar» cambia la rutina elegida; «Duplicar» y «Crear» hacen una nueva.
     const editing=Number(button.dataset.editRoutine)||0,source=editing||Number(button.dataset.editPlan),r=editing||Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=editing?{name:planName(editing)}:state.gymPlans?.[source];
     const exerciseOf=key=>gymBase.get(key)||exerciseBase(key);
-    const items=editing&&editing<4?defaultRoutine(editing).filter(x=>!x.unit).map(x=>({key:x.id,...target(x)})):customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...target(x)}));
+    const items=editing&&editing<4?defaultRoutine(editing).filter(x=>!x.unit).map(x=>({key:x.id,...target(x)})):customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...(x.goal?{n:x.n,reps:x.reps}:target(x))}));
     const extras=editing&&editing<4?baseRoutine(editing).filter(x=>x.unit):[],skip=new Set(state.routineEdits?.[editing]?.skip||[]);
     gym.innerHTML=`<div class="line"><div><small>FUERZA / ${editing?"EDITAR RUTINA":old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2 id="gymHeading">Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
     <div class="split gym-tabs"><button aria-pressed="true" id="browse">Biblioteca</button><button id="aiTab">✦ Crear rutina con IA</button><button id="editGym"></button></div>
@@ -21,8 +21,10 @@
     <label${editing?" hidden":""}>Al guardar<select id="gymSlot"><option value="0">Guardar en Mis rutinas</option><option value="1">Guardar y seleccionar para hoy</option></select></label>
     <p>${editing?"Los cambios valen desde hoy. Tus entrenos registrados se conservan.":"Tus rutinas quedan disponibles en Mis rutinas. Crear una variante conserva el historial de la original."}</p>
     ${extras.length?`<fieldset class="gym-extras"><legend>Además de los ejercicios</legend>${extras.map(x=>`<label><input type="checkbox" data-extra="${esc(x.id)}" ${skip.has(x.id)?"":"checked"}><span>${esc(x.name)}</span></label>`).join("")}</fieldset>`:""}
+    ${editing&&editing<4?"":`<div class="gym-goals"><b>Sumar a mis retos</b><div>${Object.entries(GOAL_NAMES).map(([k,v])=>`<button type="button" data-add-goal="${k}">＋ ${v}</button>`).join("")}</div></div>`}
     <div id="gymRows"></div><button class="cta" id="gymSave">${editing?"Guardar cambios":"Guardar rutina"}</button>
 </form>`;
+    const goalOf=key=>gymBase.has(key)?null:exerciseBase(key)?.goal||null;
     const count=()=>{$("editGym").textContent="Mi rutina · "+items.length};
     const list=()=>{
       const found=EvoCatalog.filter(x=>(!$("gear").value||x.equipment===$("gear").value)&&
@@ -44,12 +46,19 @@
       count();
       $("gymSave").disabled=!items.length;
       $("gymRows").innerHTML=items.map(({key,n,reps,weightLb,restSec},i)=>`<div class="card">
-      <div class="ai-review"><img width="50" height="50" alt="" src="${esc(exerciseOf(key).image||"")}"><b>${i+1}. ${esc(exerciseOf(key).name)}</b></div><div class="line">
-      <label>Series<input data-i="${i}" data-field="n" type="number" inputmode="numeric" min="1" max="20" required value="${n}"></label>
-      <label>Reps<input data-i="${i}" data-field="reps" type="number" inputmode="numeric" min="1" max="200" required value="${reps}"></label>
-      </div><div class="line evo-target-fields"><label>Peso objetivo (${state.inputUnit||"lb"})<input data-i="${i}" data-field="weightLb" type="number" inputmode="decimal" min="0" max="${state.inputUnit==="kg"?900:2000}" step="any" value="${weightLb?toShow(weightLb):""}" placeholder="Opcional"></label><label>Descanso (s)<input data-i="${i}" data-field="restSec" type="number" inputmode="numeric" min="0" max="600" step="1" value="${restSec??""}" placeholder="Automático"></label></div><div class="line"><button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
+      <div class="ai-review"><img width="50" height="50" alt="" src="${esc(exerciseOf(key).image||"")}"><b>${i+1}. ${esc(goalOf(key)?GOAL_NAMES[goalOf(key)]:exerciseOf(key).name)}${goalOf(key)?` <small>Reto · ${n*reps||0} en total</small>`:""}</b></div><div class="line">
+      <label>${goalOf(key)?"Rondas":"Series"}<input data-i="${i}" data-field="n" type="number" inputmode="numeric" min="1" max="20" required value="${n}"></label>
+      <label>${goalOf(key)?"Reps por ronda":"Reps"}<input data-i="${i}" data-field="reps" type="number" inputmode="numeric" min="1" max="200" required value="${reps}"></label>
+      </div><div class="line evo-target-fields" ${goalOf(key)?"hidden":""}><label>Peso objetivo (${state.inputUnit||"lb"})<input data-i="${i}" data-field="weightLb" type="number" inputmode="decimal" min="0" max="${state.inputUnit==="kg"?900:2000}" step="any" value="${weightLb?toShow(weightLb):""}" placeholder="Opcional"></label><label>Descanso (s)<input data-i="${i}" data-field="restSec" type="number" inputmode="numeric" min="0" max="600" step="1" value="${restSec??""}" placeholder="Automático"></label></div><div class="line"><button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
     }
     $("gymRows").oninput=({target:t})=>{const f=t.dataset.field;if(!f)return;const item=items[t.dataset.i];if(["weightLb","restSec"].includes(f)){if(t.value===""||(f==="weightLb"&&Number(t.value)===0))delete item[f];else item[f]=f==="weightLb"?toLb(Number(t.value)):Number(t.value);}else item[f]=t.value===""?"":Number(t.value)};
+    $("gymPlan").addEventListener("click",({target:t})=>{
+      const goal=t.dataset.addGoal;if(!goal)return;
+      const key=goalBase(goal).id;
+      if(items.some(x=>x.key===key)){window.EvoInteraction?.toast(GOAL_NAMES[goal]+" ya está en la rutina.");return;}
+      items.push({key,n:5,reps:goal==="pullups"?2:goal==="pushups"?10:20});rows();
+      window.EvoInteraction?.toast(GOAL_NAMES[goal]+" agregado al final. Muévelo con las flechas.");
+    });
     $("gymRows").onclick=({target:t})=>{
       const {up,down,remove}=t.dataset;
       if(remove!=null)items.splice(+remove,1);
@@ -88,7 +97,11 @@
     $("gymPlan").onsubmit=e=>{
       e.preventDefault();
       const plan={name:$("gymName").value.trim()||"Rutina "+(r-3),items};
-      if(!items.length)return;
+      if(!items.some(x=>!goalOf(x.key))){window.EvoInteraction?.toast("Agrega al menos un ejercicio de la biblioteca.");return;}
+      if(r>3){
+        plan.goals=items.flatMap(({key,n,reps},at)=>goalOf(key)?[{goal:goalOf(key),n,reps,at}]:[]);
+        plan.items=items.filter(x=>!goalOf(x.key));
+      }
       const off=[...gym.querySelectorAll("[data-extra]")].filter(x=>!x.checked).map(x=>x.dataset.extra);
       if(editing?updateRoutine(editing,plan,off):activatePlan(r,Number($("gymSlot").value),plan))gym.close();
     };

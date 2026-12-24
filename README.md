@@ -1,3 +1,7 @@
+# EVÓ r169 · Retos en tus rutinas
+
+Las rutinas propias pueden incluir push-ups, sentadillas, abdominales y pull-ups en cualquier posición, por rondas (`gymPlans[].goals`). Al completarlos, el total se suma una sola vez a Retos.
+
 # EVÓ r168 · Rutinas editables, cierre de entreno y judo en cardio
 
 - **Mis rutinas:** cualquier rutina, incluidas A, B y C, se puede editar o eliminar. Las ediciones de A, B y C van en `strength.routineEdits`; las eliminadas, en `strength.routineDeleted` con la fecha desde la que dejan de valer. No se borra ningún registro y una rutina eliminada se puede recuperar. `strength.routineCount` guarda cuántos ejercicios tenía cada día pasado, para que editar no cambie su cumplimiento.
