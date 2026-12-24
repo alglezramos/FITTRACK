@@ -402,26 +402,30 @@ const whoopExtra = (w) => {
     const i = (new Date(dt + "T12:00:00Z").getUTCDay() + 6) % 7;
     // r110: semana tipo de Perfil (por defecto L A · M B · X C · J A · V B); la rutina elegida en Entreno para esa fecha manda.
     const wp = C.weekPlan(program)[i],
-      L = window.fitRoutineName?.(wp.r) || "Fuerza";
+      cardioName = wp.cardio === "Libre" ? "Cardio" : wp.cardio;
+    // r168: la rutina sale de Entreno, que descarta las eliminadas.
+    if (window.fitRoutineFor) wp.r = window.fitRoutineFor(dt);
+    const L = window.fitRoutineName?.(wp.r) || "Fuerza";
     const defaults = Array.from({ length: 7 });
     defaults[i] = {
       label: wp.r
-        ? L + (wp.judo ? " + Judo" : wp.minutes ? " + Cardio" : "")
-        : wp.judo
-          ? "Judo"
-          : wp.minutes
+        ? L + (cardioName ? " + " + cardioName : "")
+        : wp.cardio && wp.cardio !== "Libre"
+          ? cardioName
+          : wp.cardio
             ? i >= 5 ? "WILD MILES · Hiking o fondo" : "Cardio"
             : "RESET & RECHARGE · Descanso",
       day: wp.r,
       judo: wp.judo,
+      cardio: wp.cardio,
       minutes: wp.minutes,
-      rest: !wp.r && !wp.judo && !wp.minutes,
+      rest: !wp.r && !wp.cardio,
     };
     const plan = {...defaults[i],...(program.dayPlans || {})[dt]};
     const r = window.fitRoutineFor ? window.fitRoutineFor(dt) : plan.day;
     if (r && (r !== plan.day || !(program.dayPlans || {})[dt]?.label)) {
       plan.day = r;
-      plan.label = (window.fitRoutineName?.(r) || "Fuerza") + (plan.judo ? " + Judo" : plan.minutes ? " + Cardio" : "");
+      plan.label = (window.fitRoutineName?.(r) || "Fuerza") + (cardioName ? " + " + cardioName : "");
     }
     return plan;
   }
@@ -543,8 +547,8 @@ const whoopExtra = (w) => {
     ];
     if (wk) items.push({ ok: Number(wv) > 0, icon: "⚖️", name: "Peso", info: Number(wv) > 0 ? fmt(Number(wv)) + " kg" : "Pesada de lunes a viernes", act: 'data-jump="dashWeight" data-focus="weight"', btn: "Pesar" });
     if (plan.day >= 1)
-      items.push({ ok: routineN > 0 && todayEx >= routineN, icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} actividades`, act: 'data-home-go="training"', btn: "Entrenar" });
-    items.push({ ok: sessions.length > 0, icon: "🏃", name: plan.judo ? "Judo" : plan.day ? "Cardio" : "Actividad", info: sessions.length ? sessions.map((s) => escape(s.mode)).join(" · ") : plan.day ? "Judo, natación o la que hagas" : "Fondo, hiking o recuperación", act: 'data-home-go="training" data-jump-after="cardioEntry"', btn: "Registrar" });
+      items.push({ ok: (routineN > 0 && todayEx >= routineN) || !!window.fitSessionClosed?.(dt), icon: "🏋️", name: "Entreno", info: `${todayEx} de ${routineN || "—"} actividades${window.fitSessionClosed?.(dt) && todayEx < routineN ? " · cerrado" : ""}`, act: 'data-home-go="training"', btn: "Entrenar" });
+    items.push({ ok: sessions.length > 0, icon: "🏃", name: plan.day || plan.cardio ? "Cardio" : "Actividad", info: sessions.length ? sessions.map((s) => escape(s.mode)).join(" · ") : plan.cardio && plan.cardio !== "Libre" ? "Hoy toca " + plan.cardio.toLowerCase() : plan.day ? "Judo, natación o la que hagas" : "Fondo, hiking o recuperación", act: 'data-home-go="training" data-jump-after="cardioEntry"', btn: "Registrar" });
     items.push({ ok: C.has(d.whoop), icon: "⌚", name: "Whoop", info: C.has(d.whoop) ? fmt(d.whoop) + " kcal gastadas" + whoopExtra(d.whoopInfo) : "Se cargan solas del Whoop", act: 'data-jump="sec-quick" ', btn: "Ver" });
     items.push({ ok: C.has(d.steps), icon: "👣", name: "Pasos", info: C.has(d.steps) ? fmt(d.steps) : "Se cargan solos del Whoop", act: 'data-jump="sec-quick" ', btn: "Ver" });
     items.push({ ok: !!d.closed, icon: "✅", name: "Cerrar día", info: d.closed ? "Día completo" : "Cuando tengas la comida y el Whoop final", act: 'data-jump="sec-quick" data-focus="closed"', btn: "Cerrar" });

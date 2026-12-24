@@ -2952,7 +2952,7 @@ details.fold[open] > summary { margin-bottom: 10px; }
 .wp-main { height: 10px; margin: 16px 0 18px; }
 .wp-mini { width: 96px; height: 4px; }
 .wp-thin { height: 4px; margin-top: auto; }
-.wp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.wp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .wp-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 150px; padding: 14px; border-radius: 14px; background: var(--surface-2); }
 .wp-card.is-done { background: var(--accent-soft); }
 .wp-card-head { display: flex; align-items: center; gap: 8px; font-size: .92rem; color: var(--text); }
@@ -2973,7 +2973,6 @@ details.fold[open] > summary { margin-bottom: 10px; }
 @media (max-width: 720px) {
   .wp-top, .wp-body { padding-left: 16px; padding-right: 16px; }
   .wp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .wp-card.wp-wide { grid-column: 1 / -1; min-height: 0; }
   .wp-card { min-height: 132px; padding: 12px; }
   .wp-goal { gap: 8px; font-size: .8rem; }
   .wp-mini { width: 56px; }
@@ -3271,7 +3270,7 @@ details.fold[open] > summary { margin-bottom: 10px; }
 }
 .pf-day {
   display: grid;
-  grid-template-columns: 44px auto auto 1fr;
+  grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding: 8px 10px;
@@ -3311,22 +3310,6 @@ details.fold[open] > summary { margin-bottom: 10px; }
 #settings .pf-seg button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-ink);
-}
-#settings .pf-judo {
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  min-height: 34px;
-  padding: 0 12px;
-  font-size: 13px;
-  color: var(--muted);
-  margin: 0;
-  white-space: nowrap;
-}
-#settings .pf-judo[aria-pressed="true"] {
-  background: var(--good);
-  border-color: var(--good);
-  color: var(--on-color);
 }
 .pf-min {
   display: flex;

@@ -307,7 +307,7 @@
     if (p.weekPlan !== undefined) {
       if (!Array.isArray(p.weekPlan) || p.weekPlan.length !== 7) throw Error("Semana tipo inválida");
       for (const d of p.weekPlan)
-        if (!object(d) || !(p.weekPlanDirect?Number.isSafeInteger(d.r)&&d.r>=0:[0,1,2,3].includes(d.r)) || typeof d.judo !== "boolean" || !number(Number(d.minutes) || 0, 0, 600)) throw Error("Día de la semana tipo inválido");
+        if (!object(d) || !(p.weekPlanDirect?Number.isSafeInteger(d.r)&&d.r>=0:[0,1,2,3].includes(d.r)) || typeof d.judo !== "boolean" || !(d.cardio === undefined || d.cardio === "" || Object.hasOwn(CARDIO, d.cardio)) || !number(Number(d.minutes) || 0, 0, 600)) throw Error("Día de la semana tipo inválido");
     }
     if (p.goals !== undefined) {
       if (!object(p.goals)) throw Error("Metas inválidas");
@@ -382,6 +382,21 @@
     if(s.gymActive!==undefined&&(!Array.isArray(s.gymActive)||s.gymActive.length!==2||
       s.gymActive[0]===s.gymActive[1]||s.gymActive.some(n=>!Number.isSafeInteger(n)||(![1,2].includes(n)&&!plans[n]))))
       throw Error("Se requieren dos rutinas activas distintas");
+    // r168: rutinas editadas o eliminadas y entrenos cerrados.
+    const dated = (o, ok) => o === undefined || (object(o) && Object.entries(o).every(([d, v]) => validDate(d) && Number.isSafeInteger(v) && ok(v)));
+    if (s.routineDeleted !== undefined && !(object(s.routineDeleted) && Object.entries(s.routineDeleted).every(([r, d]) => Number.isSafeInteger(+r) && +r >= 1 && validDate(d))))
+      throw Error("Rutinas eliminadas no válidas");
+    if (s.routineEdits !== undefined) {
+      if (!object(s.routineEdits)) throw Error("Rutinas editadas no válidas");
+      const known = (k) => !g.EvoCatalog || g.EvoCatalog.some((e) => e.id === k) || (g.EXERCISES || []).some((e) => e.id === k);
+      for (const [r, e] of Object.entries(s.routineEdits))
+        if (!["1", "2", "3"].includes(r) || !object(e) || typeof e.name !== "string" || !Array.isArray(e.items) || !e.items.length || e.items.length > 100 ||
+          e.items.some((x) => !object(x) || typeof x.key !== "string" || !known(x.key) || !Number.isInteger(x.n) || x.n < 1 || x.n > 20 || !Number.isInteger(x.reps) || x.reps < 1 || x.reps > 200 || (x.weightLb !== undefined && !(Number.isFinite(x.weightLb) && x.weightLb > 0 && x.weightLb <= 2000)) || (x.restSec !== undefined && !(Number.isInteger(x.restSec) && x.restSec >= 0 && x.restSec <= 600))) ||
+          new Set(e.items.map((x) => x.key)).size !== e.items.length || !Array.isArray(e.skip) || e.skip.some((k) => typeof k !== "string"))
+          throw Error("Rutina editada no válida");
+    }
+    if (!dated(s.sessionsClosed, (v) => v >= 1)) throw Error("Entreno cerrado no válido");
+    if (!dated(s.routineCount, (v) => v >= 0 && v <= 200)) throw Error("Tamaño de rutina no válido");
     if (!Number.isInteger(s.day) || s.day < 1 || (s.day > 5 && !plans[s.day]) || !Number.isInteger(s.week) || s.week < 1 || s.week > 16)
       throw Error("Fuerza no válida: día o semana");
     for (const v of Object.values(s.weights))
@@ -463,10 +478,17 @@
     { r: 0, judo: false, minutes: 60 },
     { r: 0, judo: false, minutes: 0 },
   ];
+  // r168: judo es una actividad más de cardio. «Libre» = cardio sin actividad definida.
+  const CARDIO = { Judo: "🥋", Caminar: "🚶", Nadar: "🏊", Rucking: "🎒", Correr: "🏃", Bicicleta: "🚴", Hiking: "🥾", Libre: "🏃" };
+  const cardioOf = (d) => (d && typeof d.cardio === "string" && Object.hasOwn(CARDIO, d.cardio) ? d.cardio : d && d.judo ? "Judo" : d && Number(d.minutes) > 0 ? "Libre" : "");
+  const cardioLabel = (d) => {
+    const c = cardioOf(d);
+    return c ? CARDIO[c] + " " + (c === "Libre" ? "Cardio" : c) + (Number(d.minutes) > 0 ? " · " + Number(d.minutes) + " min" : "") : "";
+  };
   function weekPlan(p) {
     const w = p && p.weekPlan;
     const ok = Array.isArray(w) && w.length === 7 && w.every((d) => d && (p.weekPlanDirect?Number.isSafeInteger(d.r)&&d.r>=0:[0,1,2,3].includes(d.r)));
-    return (ok ? w : DEFAULT_WEEK).map((d) => ({ r: d.r, judo: !!d.judo, minutes: Number(d.minutes) || 0 }));
+    return (ok ? w : DEFAULT_WEEK).map((d) => ({ r: d.r, cardio: cardioOf(d), judo: cardioOf(d) === "Judo", minutes: Number(d.minutes) || 0 }));
   }
   // r110: Perfil. Cálculos de referencia (no son indicación médica).
   const ACTIVITY = { 1.2: "Sedentario", 1.375: "Ligero (1–3 días)", 1.55: "Moderado (3–5 días)", 1.725: "Alto (6–7 días)", 1.9: "Muy alto (doble sesión)" };
@@ -525,6 +547,9 @@
     safeId,
     goals,
     WEEKLY,
+    CARDIO,
+    cardioOf,
+    cardioLabel,
     weeklyGoal,
     roundGoal,
     adoptWeekly,

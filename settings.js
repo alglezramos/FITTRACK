@@ -7,8 +7,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
   const fmt = (n) => Number(n).toLocaleString("es-CR", { maximumFractionDigits: 1 });
   const GOAL_FIELDS = [
     ["kcal", "Consumo máximo diario (kcal)", 1000, 5000, 50],
-    ["cardioMin", "Cardio por semana (min)", 30, 1500, 10],
-    ["judoDays", "Judo por semana (días)", 1, 7, 1],
+    ["cardioMin", "Cardio por semana, con judo (min)", 30, 1500, 10],
     ["protein", "Proteína diaria (g) · opcional", 1, 400, 1],
     ["run", "Running (km)", 0.1, 500, 0.1],
     ["swim", "Natación (km)", 0.1, 500, 0.1],
@@ -39,7 +38,7 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
       return `<label>${label}<input data-goal="${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${own ? v : ""}" placeholder="${v}"><small class="subtle">${fmt(total[k])} en ${W} semanas</small></label>`;
     };
     // r111: metas diarias y semanales a la vista; retos del ciclo plegados.
-    const daily = ["kcal", "protein", "cardioMin", "judoDays"],
+    const daily = ["kcal", "protein", "cardioMin"],
       F = (keys) => GOAL_FIELDS.filter(([k]) => keys.includes(k)).map(field).join(""),
       retos = GOAL_FIELDS.filter(([k]) => C.WEEKLY.includes(k)).map(weekly).join("");
     box.innerHTML = `<h4 class="pf-sub">Diarias y semanales</h4><div class="fields pf-grid">${F(daily)}</div>
@@ -156,15 +155,15 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
     const seg=(d,i)=>`<select class="pf-routine" data-wp="r" data-i="${i}" aria-label="Rutina del ${DOW[i].toLowerCase()}">${opts.map(o=>`<option value="${o.id}" ${d.r===o.id?"selected":""}>${escape(o.name)}</option>`).join("")}</select>`;
     return `<div class="pf-week">${wp
       .map(
-        (d, i) => `<div class="pf-day${d.r || d.judo || d.minutes ? "" : " is-rest"}">
+        (d, i) => `<div class="pf-day${d.r || d.cardio ? "" : " is-rest"}">
         <b class="pf-dow" title="${DOW[i]}">${DOW[i].slice(0, 3)}</b>
         ${seg(d, i)}
-        <button type="button" class="pf-judo" data-wp-judo="${i}" aria-pressed="${d.judo}">🥋 Judo</button>
-        <label class="pf-min"><input type="number" min="0" max="600" step="5" inputmode="numeric" data-wp="minutes" data-i="${i}" value="${d.minutes || ""}" placeholder="0" aria-label="Minutos de cardio del ${DOW[i].toLowerCase()}"><span>min cardio</span></label>
+        <select class="pf-routine" data-wp="cardio" data-i="${i}" aria-label="Cardio del ${DOW[i].toLowerCase()}"><option value="">Sin cardio</option>${Object.entries(C.CARDIO).map(([m, ic]) => `<option value="${m}" ${d.cardio === m ? "selected" : ""}>${ic} ${m === "Libre" ? "Cardio libre" : m}</option>`).join("")}</select>
+        <label class="pf-min"><input type="number" min="0" max="600" step="5" inputmode="numeric" data-wp="minutes" data-i="${i}" value="${d.minutes || ""}" placeholder="0" aria-label="Minutos de cardio del ${DOW[i].toLowerCase()}"><span>min</span></label>
       </div>`,
       )
       .join("")}</div>
-      <p class="tiny subtle">${wp.filter((d) => d.r).length} días de pesas · ${wp.filter((d) => d.judo).length} de judo · ${wp.reduce((n, d) => n + d.minutes, 0)} min de cardio por semana.</p>`;
+      <p class="tiny subtle">${wp.filter((d) => d.r).length} días de pesas · ${wp.filter((d) => d.cardio).length} de cardio · ${wp.reduce((n, d) => n + d.minutes, 0)} min planeados por semana.</p>`;
   }
 
   function render() {
@@ -234,8 +233,13 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
       if (!(i >= 0 && i < 7)) return;
       if(wk==="r"){const r=Number(e.target.value);if(r!==0&&!window.fitRoutineOptions().some(o=>o.id===r))return;plan[i].r=r;}
       p.weekPlanDirect=true;
-      if (wk === "judo") plan[i].judo = e.target.checked;
+      if (wk === "cardio") {
+        plan[i].cardio = Object.hasOwn(C.CARDIO, e.target.value) ? e.target.value : "";
+        if (!plan[i].cardio) plan[i].minutes = 0;
+      }
       if (wk === "minutes") plan[i].minutes = Math.max(0, Math.min(600, Math.round(Number(e.target.value) || 0)));
+      if (wk === "minutes" && plan[i].minutes && !plan[i].cardio) plan[i].cardio = "Libre";
+      plan[i].judo = plan[i].cardio === "Judo";
       p.weekPlan = plan;
       persist();
       render();
@@ -265,14 +269,6 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
   });
 
   $("settings")?.addEventListener("click", async (e) => {
-    // r111: semana tipo con botones (rutina y judo).
-    const jb=e.target.closest("[data-wp-judo]");
-    if(jb){
-      const p=getProgram(),plan=window.fitWeekPlanDirect(p),i=Number(jb.dataset.wpJudo);
-      if(!(i>=0&&i<7))return;
-      plan[i].judo=!plan[i].judo;
-      p.weekPlanDirect=true;p.weekPlan=plan;persist();render();rerender({strength:true});return;
-    }
     if (e.target.id !== "closeCycle") return;
     if (FitStore.isLocked()) return alert("No se puede cerrar el ciclo mientras los datos están bloqueados.");
     const p = getProgram();
@@ -305,5 +301,6 @@ window.createFitSettings = function ({ getProgram, getStrength, persist, save, r
     location.reload();
   });
 
+  window.fitRoutinesChanged = render;
   return { render, GOAL_FIELDS };
 };

@@ -82,7 +82,7 @@
     if(finished)return close();if(!sameSession()){g.EvoInteraction?.toast("La fecha o rutina cambió; vuelve a abrir el entrenamiento.");return close();}
     stopRest();session.clock.pause();const data={id:session.id,name:session.name,date:session.date,...g.EvoSession.summarize(session.before,g.EvoSession.snapshot(T()),session.clock.read(),session.prior,T().recordMap())};
     if(!data.exercises.length){if(confirm("No hay ejercicios nuevos registrados. ¿Salir sin guardar resumen?"))close();else{session.clock.resume();paint();}return;}
-    if(!T().saveWorkout(data)){paint();return;}finished=data;clearInterval(clockTimer);paint();
+    if(!T().saveWorkout(data)){paint();return;}T().closeDay?.();finished=data;clearInterval(clockTimer);paint();
   }
   function requestFinish(){if(finished)return close();if(confirm("¿Terminar la sesión y ver el resumen?"))finish();}
   function go(j) { idx = Math.max(0, Math.min(list().length - 1, j)); draft = null; paint(); }

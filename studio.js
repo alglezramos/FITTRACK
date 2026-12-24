@@ -5,19 +5,23 @@
   gym.className="studio"; gym.setAttribute("aria-label","Biblioteca de ejercicios");
   document.body.append(gym);
   document.addEventListener("click",e=>{
-    const button=e.target.closest("#gymOpen,[data-edit-plan]");
+    const button=e.target.closest("#gymOpen,[data-edit-plan],[data-edit-routine]");
     if(!button)return;
-    const source=Number(button.dataset.editPlan),r=Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=state.gymPlans?.[source];
-    const items=customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...target(x)}));
-    gym.innerHTML=`<div class="line"><div><small>FUERZA / ${old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2 id="gymHeading">Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
+    // r168: «Editar» cambia la rutina elegida; «Duplicar» y «Crear» hacen una nueva.
+    const editing=Number(button.dataset.editRoutine)||0,source=editing||Number(button.dataset.editPlan),r=editing||Math.max(3,...Object.keys(state.gymPlans||{}).map(Number).filter(Number.isSafeInteger))+1, old=editing?{name:planName(editing)}:state.gymPlans?.[source];
+    const exerciseOf=key=>gymBase.get(key)||exerciseBase(key);
+    const items=editing&&editing<4?defaultRoutine(editing).filter(x=>!x.unit).map(x=>({key:x.id,...target(x)})):customRoutine(source).map(x=>({key:x.id.slice(("custom-"+source+"-").length),...target(x)}));
+    const extras=editing&&editing<4?baseRoutine(editing).filter(x=>x.unit):[],skip=new Set(state.routineEdits?.[editing]?.skip||[]);
+    gym.innerHTML=`<div class="line"><div><small>FUERZA / ${editing?"EDITAR RUTINA":old?"CREAR VARIANTE":"CREAR RUTINA NUEVA"}</small><h2 id="gymHeading">Biblioteca de ejercicios</h2></div><button id="gymClose" aria-label="Cerrar">✕</button></div>
     <div class="split gym-tabs"><button aria-pressed="true" id="browse">Biblioteca</button><button id="aiTab">✦ Crear rutina con IA</button><button id="editGym"></button></div>
     <form id="gymAiForm" hidden></form><div id="finder"><input id="gymQ" type="search" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio">
     <div class="split"><select aria-label="Grupo muscular" id="muscle"><option value="">Todos los grupos</option>${options(EvoCatalog.map(x=>x.muscle))}</select>
     <select aria-label="Equipo" id="gear"><option value="">Todo el equipo</option>${options(EvoCatalog.map(x=>x.equipment))}</select></div><small id="gymCount"></small><div id="gymList"></div></div>
-    <form id="gymPlan" hidden><p id="gymOrigin" role="status"></p><label>Nombre de la rutina<input id="gymName" maxlength="45" required value="${esc(old?old.name+" · variante":"Mi rutina "+(r-3))}"></label>
-    <label>Al guardar<select id="gymSlot"><option value="0">Guardar en Mis rutinas</option><option value="1">Guardar y seleccionar para hoy</option></select></label>
-    <p>Tus rutinas quedan disponibles en Mis rutinas. Crear una variante conserva el historial de la original.</p>
-    <div id="gymRows"></div><button class="cta" id="gymSave">Guardar rutina</button>
+    <form id="gymPlan" hidden><p id="gymOrigin" role="status"></p><label>Nombre de la rutina<input id="gymName" maxlength="45" required value="${esc(editing?old.name:old?old.name+" · variante":"Mi rutina "+(r-3))}"></label>
+    <label${editing?" hidden":""}>Al guardar<select id="gymSlot"><option value="0">Guardar en Mis rutinas</option><option value="1">Guardar y seleccionar para hoy</option></select></label>
+    <p>${editing?"Los cambios valen desde hoy. Tus entrenos registrados se conservan.":"Tus rutinas quedan disponibles en Mis rutinas. Crear una variante conserva el historial de la original."}</p>
+    ${extras.length?`<fieldset class="gym-extras"><legend>Además de los ejercicios</legend>${extras.map(x=>`<label><input type="checkbox" data-extra="${esc(x.id)}" ${skip.has(x.id)?"":"checked"}><span>${esc(x.name)}</span></label>`).join("")}</fieldset>`:""}
+    <div id="gymRows"></div><button class="cta" id="gymSave">${editing?"Guardar cambios":"Guardar rutina"}</button>
 </form>`;
     const count=()=>{$("editGym").textContent="Mi rutina · "+items.length};
     const list=()=>{
@@ -40,7 +44,7 @@
       count();
       $("gymSave").disabled=!items.length;
       $("gymRows").innerHTML=items.map(({key,n,reps,weightLb,restSec},i)=>`<div class="card">
-      <div class="ai-review"><img width="50" height="50" alt="" src="${gymBase.get(key).image}"><b>${i+1}. ${esc(gymBase.get(key).name)}</b></div><div class="line">
+      <div class="ai-review"><img width="50" height="50" alt="" src="${esc(exerciseOf(key).image||"")}"><b>${i+1}. ${esc(exerciseOf(key).name)}</b></div><div class="line">
       <label>Series<input data-i="${i}" data-field="n" type="number" inputmode="numeric" min="1" max="20" required value="${n}"></label>
       <label>Reps<input data-i="${i}" data-field="reps" type="number" inputmode="numeric" min="1" max="200" required value="${reps}"></label>
       </div><div class="line evo-target-fields"><label>Peso objetivo (${state.inputUnit||"lb"})<input data-i="${i}" data-field="weightLb" type="number" inputmode="decimal" min="0" max="${state.inputUnit==="kg"?900:2000}" step="any" value="${weightLb?toShow(weightLb):""}" placeholder="Opcional"></label><label>Descanso (s)<input data-i="${i}" data-field="restSec" type="number" inputmode="numeric" min="0" max="600" step="1" value="${restSec??""}" placeholder="Automático"></label></div><div class="line"><button type="button" data-up="${i}" aria-label="Subir" ${i?"":"disabled"}>↑</button><button type="button" data-down="${i}" aria-label="Bajar" ${i+1===items.length?"disabled":""}>↓</button><button type="button" data-remove="${i}" aria-label="Quitar">✕</button></div></div>`).join("")||"<p>Usá ＋ en la biblioteca para agregar ejercicios.</p>";
@@ -84,7 +88,9 @@
     $("gymPlan").onsubmit=e=>{
       e.preventDefault();
       const plan={name:$("gymName").value.trim()||"Rutina "+(r-3),items};
-      if(items.length&&activatePlan(r,Number($("gymSlot").value),plan))gym.close();
+      if(!items.length)return;
+      const off=[...gym.querySelectorAll("[data-extra]")].filter(x=>!x.checked).map(x=>x.dataset.extra);
+      if(editing?updateRoutine(editing,plan,off):activatePlan(r,Number($("gymSlot").value),plan))gym.close();
     };
     $("gymClose").onclick=()=>gym.close();
     tab(!!old);gym.showModal();

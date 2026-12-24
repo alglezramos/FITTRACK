@@ -13,4 +13,23 @@ assert.equal(ev("fail=true;pickRoutine(2)"),false);assert.equal(ev("state.day"),
 assert.equal(ev('fail=false;p.weekPlanDirect=true;resolveScheduled(1)'),1);assert.equal(ev('resolveScheduled(6)'),6);
 assert.equal(ev('FitCore.weekPlan({weekPlanDirect:true,weekPlan:Array.from({length:7},()=>({r:6,judo:false,minutes:0}))})[0].r'),6);
 assert.equal(ev('FitCore.validateStrength(state).gymPlans[6].name'),"Guardada");
+// r168: editar, eliminar, recuperar y cerrar el entreno.
+ev('var today=isoToday(),yesterday=new Date(Date.parse(today)-864e5).toISOString().slice(0,10);sheetDate=()=>today;state.routineByDate={};state.completedDates={};state.completed={};p.start=yesterday;p.weekPlan=Array.from({length:7},()=>({r:5,cardio:"Judo",judo:true,minutes:0}));routineFor=fitRoutineFor=dt=>{const k=(state.routineByDate||{})[dt];return usable(k,dt)?k:plannedFor(dt)};');
+assert.equal(ev('updateRoutine(5,{name:"Editada",items:[{key:"press",n:4,reps:6}]})'),true);
+assert.equal(ev("planName(5)"),"Editada");assert.equal(ev("routineEx(5)[0].sets"),"4 series × 6");assert.equal(ev("state.routineCount[yesterday]"),1);
+assert.equal(ev("closeSession()"),true);assert.equal(ev("sessionClosed(today)"),true);assert.equal(ev("closeSession(false)"),true);assert.equal(ev("sessionClosed(today)"),false);
+assert.equal(ev("deleteRoutine(5)"),true);assert.equal(ev("fitRoutineOptions().some(o=>o.id===5)"),false);
+assert.equal(ev("fitRoutineFor(today)"),0);assert.equal(ev("fitRoutineFor(yesterday)"),5,"el pasado conserva su rutina");
+assert.equal(ev("restoreRoutine(5)"),true);assert.equal(ev("fitRoutineFor(today)"),5);
+ev('state.completed={x:true};state.completedDates={x:today}');assert.equal(ev("deleteRoutine(5)"),true);assert.equal(ev("fitRoutineFor(today)"),5,"si hoy ya se entrenó, sale desde mañana");
+assert.equal(ev('updateRoutine(1,{name:"Mi A",items:[{key:"press",n:3,reps:8},{key:"one",n:2,reps:5}]})'),true);
+assert.deepEqual(Array.from(ev("routineEx(1).map(x=>x.id)")),["press","one"]);assert.equal(ev("exerciseBase('press').name"),"Press");
+assert.doesNotThrow(()=>ev("window.EXERCISES=EXERCISES;FitCore.validateStrength(state)"));
+assert.throws(()=>ev('FitCore.validateStrength({...state,sessionsClosed:{ayer:1}})'),/cerrado/);
+assert.equal(ev("resetRoutine(1)"),true);assert.equal(ev("routineEx(1)[0].id"),"one");
+assert.equal(ev("fail=true;deleteRoutine(1)"),false);assert.equal(ev("usable(1)"),true);ev("fail=false");
+for(const r of [1,2,3,4])ev("deleteRoutine("+r+")");assert.equal(ev("routineList().length"),1,"siempre queda una");
+// Judo es una actividad de cardio; los planes anteriores se leen igual.
+assert.equal(ev('FitCore.cardioOf({judo:true,minutes:0})'),"Judo");assert.equal(ev('FitCore.cardioOf({judo:false,minutes:60})'),"Libre");assert.equal(ev('FitCore.cardioOf({cardio:"",judo:false,minutes:0})'),"");
+assert.equal(ev('FitCore.cardioLabel({cardio:"Nadar",minutes:45})'),"🏊 Nadar · 45 min");
 console.log("PASS: legacy A/B mappings, library, selection, saving, rollback, stable IDs, direct schedule, backup validation");

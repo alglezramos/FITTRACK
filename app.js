@@ -9,17 +9,35 @@ const schedAt = (i) => (weekPlanNow()[i] || {}).r || 0;
 // Actividad complementaria del día de la semana.
 const cardioAt = (i) => {
   const d = weekPlanNow()[i] || {};
-  return d.judo ? "🥋 Judo" + (d.minutes ? " + cardio" : "") : d.minutes ? (i >= 5 ? "🥾 Hiking o fondo" : "🏊 Natación o correr") : d.r ? "Solo pesas" : "Descanso";
+  return (window.FitCore && FitCore.cardioLabel(d)) || (d.r ? "Solo pesas" : "Descanso");
 };
 const dowOf = (dt) => (new Date(dt + "T12:00:00Z").getUTCDay() + 6) % 7;
 // Ejercicios de una rutina, con el calentamiento al inicio y el cardio final al cierre.
 // r129: orden fijo: calentamiento y fuerza → cardio final → retos (en su propia sección).
 const exGroup = (x) => (x.goal ? 2 : x.every === "end" ? 1 : 0);
-const defaultRoutine = (r) =>
+const baseRoutine = (r) =>
   EXERCISES.filter((x) => r >= 1 && (x.day === r || (x.every && (!x.only || x.only.includes(r)))))
     .map((x, i) => [x, i])
     .sort((a, b) => exGroup(a[0]) - exGroup(b[0]) || a[1] - b[1])
     .map(([x]) => x);
+// r168: las rutinas A, B y C se pueden editar (state.routineEdits). Los ejercicios conservan su id, así que el
+// historial de cargas sigue; «skip» son las actividades sin carga (calentamiento, cardio final, retos) que se quitaron.
+const exerciseBase = (key) => EXERCISES.find((x) => x.id === key) || gymBase.get(key);
+const withTarget = (x, n, reps) => {
+  const m = /(\d+)\s*series\s*[×x]\s*(\d+)/i.exec(x.sets || "");
+  return m && +m[1] === n && +m[2] === reps ? x.sets : n + " series × " + reps;
+};
+const defaultRoutine = (r) => {
+  const base = baseRoutine(r),
+    edit = state.routineEdits?.[r];
+  if (!edit || !Array.isArray(edit.items)) return base;
+  const extras = base.filter((x) => x.unit && !(edit.skip || []).includes(x.id));
+  const loads = edit.items.flatMap(({ key, n, reps, weightLb, restSec }) => {
+    const x = exerciseBase(key);
+    return x ? [{ ...x, id: key, day: r, sets: withTarget(x, n, reps), weightLb, restSec }] : [];
+  });
+  return [...extras.filter((x) => x.every === "start"), ...loads, ...extras.filter((x) => x.every !== "start")];
+};
 const gymBase = new Map((window.EvoCatalog || []).map(x=>[x.id,x]));
 function customRoutine(r) {
   const plan = state.gymPlans?.[r];
@@ -32,23 +50,29 @@ function customRoutine(r) {
   });
 }
 const planNumbers=()=>Object.keys(state.gymPlans||{}).map(Number).filter(r=>customRoutine(r).length);
-const planName=r=>DAY_NAMES[r-1] || String(state.gymPlans?.[r]?.name||"Mi rutina");
+const planName=r=>state.routineEdits?.[r]?.name || DAY_NAMES[r-1] || String(state.gymPlans?.[r]?.name||"Mi rutina");
 const validPlan=r=>[1,2,3].includes(r)||!!customRoutine(r).length;
+// r168: una rutina eliminada sale de la lista y del plan desde su fecha; antes de ella sigue valiendo, para no alterar el historial.
+const retired=(r,dt)=>{const d=state.routineDeleted?.[r];return !!d&&(!dt||dt>=d);};
+const usable=(r,dt)=>validPlan(r)&&!retired(r,dt);
+const routineList=()=>[1,2,3,...planNumbers()].filter(r=>!retired(r));
+const isoToday=()=>{const t=new Date();return new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+const nextDay=dt=>new Date(Date.parse(dt+"T12:00:00Z")+864e5).toISOString().slice(0,10);
 function activePair(){
   const pair=state.gymActive;
   return Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(r=>r!==3&&validPlan(r))?[...pair]:[1,2];
 }
 // r162: las posiciones antiguas A/B siguen resolviéndose sin migrar los registros.
-function resolveScheduled(slot,p=FitStore.get("program")||{}) {
+function resolveScheduled(slot,p=FitStore.get("program")||{},dt) {
   const r=p.weekPlanDirect?slot:(activePair()[slot-1]??slot);
-  return validPlan(r)?r:0;
+  return usable(r,dt)?r:0;
 }
-function plannedFor(dt){return resolveScheduled(dt?schedAt(dowOf(dt)):0);}
+function plannedFor(dt){return resolveScheduled(dt?schedAt(dowOf(dt)):0,undefined,dt);}
 window.fitRoutineName=planName;
-window.fitRoutineOptions=()=>[1,2,3,...planNumbers()].map(id=>({id,name:planName(id)}));
+window.fitRoutineOptions=()=>routineList().map(id=>({id,name:planName(id)}));
 window.fitWeekPlanDirect=p=>FitCore.weekPlan(p).map(d=>({...d,r:resolveScheduled(d.r,p)}));
 function pickRoutine(r){
-  if(!validPlan(r)||FitStore.isLocked())return false;
+  if(!usable(r,sheetDate())||FitStore.isLocked())return false;
   const prev={day:state.day,routineByDate:state.routineByDate};
   state.day=r;
   const dt=sheetDate(),dates={...state.routineByDate};
@@ -64,6 +88,56 @@ function activatePlan(r,select,plan){
   if(select){if(pickRoutine(r))return true;}
   else if(save()){render();return true;}
   state.gymPlans=previous;render();return false;
+}
+// Guarda un cambio de rutinas; si no se puede guardar, lo deshace.
+function commitRoutines(change){
+  if(FitStore.isLocked())return false;
+  const prev={...state};
+  Object.assign(state,change);
+  if(save()){render();window.fitRoutinesChanged?.();return true;}
+  for(const k of Object.keys(change))if(k in prev)state[k]=prev[k];else delete state[k];
+  render();return false;
+}
+// Los días pasados del ciclo guardan cuántos ejercicios tenía su rutina: editarla no cambia su cumplimiento.
+function countsBeforeEdit(r){
+  const p=FitStore.get("program")||{},out={...state.routineCount},t=isoToday();
+  if(!p.start)return out;
+  for(let dt=p.start,n=0;dt<t&&n<112;dt=nextDay(dt),n++)
+    if(out[dt]==null&&window.fitRoutineFor(dt)===r)out[dt]=routineEx(r).length;
+  return out;
+}
+function updateRoutine(r,plan,skip=[]){
+  if(!usable(r)||!plan?.items?.length)return false;
+  const change={routineCount:countsBeforeEdit(r)};
+  if(r<4)change.routineEdits={...state.routineEdits,[r]:{name:plan.name,items:plan.items,skip}};
+  else change.gymPlans={...state.gymPlans,[r]:{...state.gymPlans[r],...plan}};
+  return commitRoutines(change);
+}
+function resetRoutine(r){
+  if(!state.routineEdits?.[r])return false;
+  const routineEdits={...state.routineEdits};delete routineEdits[r];
+  return commitRoutines({routineCount:countsBeforeEdit(r),routineEdits});
+}
+const trainedOn=dt=>Object.entries(state.completedDates||{}).some(([k,d])=>d===dt&&state.completed[k])||Object.values(state.sets||{}).some(a=>(a||[]).some(z=>z&&z.done&&z.d===dt));
+function deleteRoutine(r){
+  if(!usable(r)||routineList().length<2)return false;
+  // Si hoy ya se entrenó con ella, la hoja de hoy se conserva y sale desde mañana.
+  const t=isoToday(),from=trainedOn(t)&&window.fitRoutineFor(t)===r?nextDay(t):t;
+  return commitRoutines({routineDeleted:{...state.routineDeleted,[r]:from}});
+}
+function restoreRoutine(r){
+  if(!state.routineDeleted?.[r])return false;
+  const routineDeleted={...state.routineDeleted};delete routineDeleted[r];
+  return commitRoutines({routineDeleted});
+}
+// r168: cerrar el entreno aunque falten ejercicios. Lo no hecho no se marca como hecho.
+const sessionClosed=(dt=sheetDate())=>!!dt&&state.sessionsClosed?.[dt]!=null&&state.sessionsClosed[dt]===routineFor(dt);
+window.fitSessionClosed=sessionClosed;
+function closeSession(close=true){
+  const dt=sheetDate();if(!dt)return false;
+  const all={...state.sessionsClosed};
+  if(close)all[dt]=routineFor(dt);else delete all[dt];
+  return commitRoutines({sessionsClosed:all});
 }
 const routineEx = r => {
   const selected = customRoutine(r);
@@ -173,7 +247,7 @@ const target = (x) => {
 };
 function exById(id) {
   const m = /^custom-([0-9]+)-(.+)$/.exec(id);
-  return m ? customRoutine(+m[1]).find(x=>x.id===id) || gymBase.get(m[2]) : EXERCISES.find(e=>e.id===id);
+  return m ? customRoutine(+m[1]).find(x=>x.id===id) || gymBase.get(m[2]) : (state.routineEdits?.[state.day] && defaultRoutine(state.day).find(e=>e.id===id)) || exerciseBase(id);
 }
 const toShow = (lb) => (state.inputUnit === "kg" ? round1(lb / KG_TO_LB) : round1(lb));
 const toLb = (v) => (state.inputUnit === "kg" ? round1(v * KG_TO_LB) : round1(v));
@@ -470,6 +544,7 @@ function weekStrength(w) {
   const perWeek = weekPlanNow().reduce((n,d,i)=>{
     const date=start&&window.FitCalendar?FitCalendar.date(start,w,i):"";
     const r=date?window.fitRoutineFor(date):resolveScheduled(d.r);
+    if(date&&state.routineCount?.[date]!=null)return n+state.routineCount[date];
     return n+(r?routineEx(r).length:0);
   },0);
   return FitStrengthKeys.weekStats(state, w, { perSession: perWeek, sessions: 1, legacyIds: routineIds(w) });
@@ -510,14 +585,14 @@ function sheetDate() {
 // Rutina de una fecha: la elegida para ese día o la programada (L A · M B · X C · J A · V B).
 function routineFor(dt) {
   const pick = (state.routineByDate || {})[dt];
-  if (validPlan(pick)) return pick;
+  if (usable(pick, dt)) return pick;
   const planned = plannedFor(dt);
-  return planned || (validPlan(state.day) ? state.day : activePair()[0]);
+  return planned || (usable(state.day, dt) ? state.day : routineList()[0] || 1);
 }
 // Para «Hoy»: rutina de la fecha (0 = sin pesas programadas ni elegidas).
 window.fitRoutineFor = (dt) => {
   const pick = (state.routineByDate || {})[dt];
-  return validPlan(pick) ? pick : plannedFor(dt);
+  return usable(pick, dt) ? pick : plannedFor(dt);
 };
 function renderNow() {
   if (state.week > W()) state.week = W();
@@ -530,11 +605,17 @@ function renderNow() {
     routine = routineFor(dt),
     planned = plannedFor(dt);
   state.day = routine;
-  const available=[1,2,3,...planNumbers()];
+  const available=routineList();
+  if(!available.includes(routine))available.push(routine);
   $("days").innerHTML='<label class="routine-picker"><b>Mis rutinas</b><select id="routineSelect" aria-label="Mis rutinas">'+
     available.map(id=>'<option value="'+id+'" '+(routine===id?'selected':'')+'>'+esc(planName(id))+'</option>').join("")+
     '</select><small>'+available.length+' rutinas guardadas</small></label><button type="button" id="gymOpen" class="day"><b>＋ Crear rutina</b></button>';
-  $("gymSaved").innerHTML=(customRoutine(routine).length?'<button type="button" data-edit-plan="'+routine+'">Duplicar o crear variante</button>':'')+(window.EvoSession?.history(state.workoutHistory,state.inputUnit)||'');
+  const gone=[1,2,3,...planNumbers()].filter(r=>retired(r)),own=customRoutine(routine).length>0;
+  $("gymSaved").innerHTML=(retired(routine)?'':'<div class="routine-tools"><button type="button" data-edit-routine="'+routine+'">✎ Editar rutina</button>'+
+    (own?'<button type="button" data-edit-plan="'+routine+'">Duplicar</button>':state.routineEdits?.[routine]?'<button type="button" data-reset-routine="'+routine+'">Volver a la original</button>':'')+
+    (routineList().length>1?'<button type="button" class="is-danger" data-delete-routine="'+routine+'">🗑 Eliminar rutina</button>':'')+'</div>')+
+    (gone.length?'<details><summary>Rutinas eliminadas ('+gone.length+')</summary><div>'+gone.map(r=>'<p class="routine-gone"><span>'+esc(planName(r))+'</span><button type="button" data-restore-routine="'+r+'">Recuperar</button></p>').join("")+'</div></details>':'')+
+    (window.EvoSession?.history(state.workoutHistory,state.inputUnit)||'');
   // Encabezado de la hoja del día: fecha del registro y rutina de ese día.
   const head = $("sheetHead");
   if (head) {
@@ -554,7 +635,7 @@ function renderNow() {
       "</h2><p>Rutina: <strong>" +
       esc(planName(routine)) +
       " · " +
-      (customRoutine(routine).length ? "Personalizada" : DAYS[routine - 1]) +
+      (customRoutine(routine).length || state.routineEdits?.[routine] ? "Personalizada" : DAYS[routine - 1]) +
       (dt ? " + " + cardioAt(dowOf(dt)) : "") +
       "</strong>. " +
       esc(note) +
@@ -570,8 +651,9 @@ function renderNow() {
     setsTotal += Math.max(target(x).n, s ? s.length : 0);
     setsDone += s ? s.filter((z) => z.done).length : 0;
   }
+  const closed = sessionClosed(dt), complete = ex.length > 0 && done >= ex.length;
   const sessionTag =
-    setsDone === 0 ? "" : setsDone >= setsTotal ? '<span class="sess done">✓ Sesión completa</span>' : '<span class="sess">⏸ En curso · continúa cuando quieras</span>';
+    closed && !complete ? '<span class="sess done">✓ Entreno cerrado</span>' : setsDone === 0 ? "" : setsDone >= setsTotal ? '<span class="sess done">✓ Sesión completa</span>' : '<span class="sess">⏸ En curso · continúa cuando quieras</span>';
   freezeRoutines();
   const ws = weekStrength(state.week),
     total = ws.done,
@@ -584,7 +666,7 @@ function renderNow() {
   const dayPct = setsTotal ? (setsDone / setsTotal) * 100 : pct(done, ex.length);
   // r120: las series de fuerza son la cifra principal; actividades y semana van en una línea secundaria.
   $("summary").innerHTML =
-    (ex.length ? '<button type="button" class="primary train-start" data-train-start>▶ Modo entrenando</button>' : "") +
+    (ex.length && !(closed && !complete) ? '<button type="button" class="primary train-start" data-train-start>▶ Modo entrenando</button>' : "") +
     '<nav class="sheet-jumps" aria-label="Ir a"><button type="button" data-jump-to="exerciseList">Fuerza</button><button type="button" data-jump-to="cardioEntry">Cardio</button><button type="button" data-jump-to="sec-retos">Retos</button></nav>' +
     (ex.length
       ? '<div class="str-strip"><div class="str-main"><span class="str-label">' +
@@ -609,7 +691,11 @@ function renderNow() {
         total +
         "/" +
         weekIds.length +
-        '</b></span><button type="button" class="linkish" data-fold-done>Plegar completados</button></div></div>' +
+        '</b></span><button type="button" class="linkish" data-fold-done>Plegar completados</button></div>' +
+        (complete ? "" : closed
+          ? '<div class="session-end"><span>Quedó en ' + setsDone + " de " + setsTotal + ' series.</span><button type="button" data-session-open>Reabrir entreno</button></div>'
+          : '<div class="session-end"><button type="button" data-session-close>✓ Cerrar entreno</button></div>') +
+        '</div>' +
         '<div class="unit-toggle" role="group" aria-label="Unidad para registrar pesos"><span>Cargas en</span>' +
         ["lb", "kg"]
           .map((u) => '<button type="button" data-unit="' + u + '" aria-pressed="' + (state.inputUnit === u) + '">' + u + "</button>")
@@ -735,6 +821,27 @@ function renderNow() {
     "</tbody></table></div></details>";
   if (!ex.length) $("history").innerHTML = "";
 }
+function finishSession(){
+  const ex=routineEx(state.day),any=ex.some(x=>state.completed[weightKey(x.id)]||(setsOf(x.id,state.week)||[]).some(z=>z&&z.done));
+  if(!any){window.EvoInteraction?.toast("Registra al menos una serie o actividad antes de cerrar.");return false;}
+  if(!closeSession())return false;
+  window.EvoInteraction?.toast("Entreno cerrado. Lo que hiciste quedó guardado.");
+  return true;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-session-close],[data-session-open],[data-delete-routine],[data-restore-routine],[data-reset-routine]");
+  if(!b)return;
+  const d=b.dataset;
+  if(d.sessionClose!=null)finishSession();
+  else if(d.sessionOpen!=null)closeSession(false);
+  else if(d.restoreRoutine)restoreRoutine(Number(d.restoreRoutine));
+  else if(d.resetRoutine){if(confirm("¿Volver a la versión original de esta rutina? Tus registros se conservan."))resetRoutine(Number(d.resetRoutine));}
+  else{
+    const r=Number(d.deleteRoutine);
+    if(confirm("¿Eliminar «"+planName(r)+"»?\n\nSale de Mis rutinas y los días que la tenían quedan sin fuerza. Tus entrenos registrados se conservan y puedes recuperarla en Rutinas eliminadas.")&&deleteRoutine(r))
+      window.EvoInteraction?.toast(state.routineDeleted[r]>isoToday()?"Rutina eliminada. Hoy sigue visible porque ya entrenaste con ella.":"Rutina eliminada.");
+  }
+});
 document.addEventListener("change",e=>{if(e.target.id==="routineSelect")pickRoutine(Number(e.target.value));});
 // Saltos dentro de Entreno: Fuerza, Cardio y Retos.
 document.addEventListener("click", (e) => {
@@ -940,6 +1047,7 @@ function trainCheckpoint(id){
   return ()=>{for(const [f,has,v] of old){if(has){state[f]??={};state[f][k]=v;}else if(state[f])delete state[f][k];}if(archive)state.archive=archive;else delete state.archive;};
 }
 window.EvoTrain = {
+  closeDay: () => sessionClosed() || closeSession(),
   list: () => routineEx(state.day),
   dayName: () => planName(state.day) || "",
   routineId:()=>state.day,

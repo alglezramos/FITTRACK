@@ -33,7 +33,7 @@ window.FitProgressModel = (() => {
     const entries=(p.sessions||[]).filter(s=>allowed.has(s.date));
     for(const s of entries) {
       if(s.mode==='Judo'){judo+=Math.max(0,Number(s.minutes)||0);jd.add(s.date);}
-      else by[s.mode]=(by[s.mode]||0)+Math.max(0,Number(s.minutes)||0);
+      by[s.mode]=(by[s.mode]||0)+Math.max(0,Number(s.minutes)||0);
     }
     return {by,minutes:Object.values(by).reduce((a,b)=>a+b,0),judo,judoDays:jd.size,entries};
   }

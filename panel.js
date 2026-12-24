@@ -222,12 +222,11 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       )
       .join("")}</div>`;
   }
-  // Progreso semanal (r99): tarjeta compacta con 5 pilares de 20 %.
+  // Progreso semanal (r99): tarjeta compacta con 4 pilares de 25 % (r168: judo cuenta dentro de cardio).
   const WP_ICONS = {
     deficit: '<path d="M12 3c.5 3.2 4.5 5.6 4.5 10a4.5 4.5 0 0 1-9 0c0-2.2 1.2-3.6 2.3-4.8.4 1.4 1.1 2.3 2 2.6C11.4 8.6 11 5.6 12 3z"/>',
     strength: '<path d="M2.5 10v4M5.5 7v10M18.5 7v10M21.5 10v4M5.5 12h13"/>',
     cardio: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V9.5M10 2.5h4M18.4 6.6l1.4-1.4"/>',
-    judo: '<path d="M4 4l16 16M20 4L4 20M6 11l-2 2M18 11l2 2M11 6l2-2M11 18l2 2"/>',
     steps: '<path d="M8 3.5c1.8 0 2.8 2 2.8 4.6 0 2.3-.9 3.4-2.8 3.4S5.2 10.4 5.2 8.1C5.2 5.5 6.2 3.5 8 3.5zM6 14h4v2a2 2 0 0 1-4 0zM16 7.5c1.8 0 2.8 2 2.8 4.6 0 2.3-.9 3.4-2.8 3.4s-2.8-1.1-2.8-3.4c0-2.6 1-4.6 2.8-4.6zM14 18h4v.5a2 2 0 0 1-4 0z"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   };
@@ -249,8 +248,7 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
     const start = C.datePlus(program.start, (w - 1) * 7),
       end = C.datePlus(program.start, w * 7 - 1);
     const sess = program.sessions.filter((x) => x.date >= start && x.date <= end);
-    const judoDays = new Set(sess.filter((x) => x.mode === "Judo").map((x) => x.date)).size,
-      cardioMinutes = sess.filter((x) => x.mode !== "Judo").reduce((sum, x) => {
+    const cardioMinutes = sess.reduce((sum, x) => {
         const minutes = Number(x.minutes);
         return sum + (Number.isFinite(minutes) && minutes > 0 ? minutes : 0);
       }, 0);
@@ -259,9 +257,8 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
     };
     const weekDays = Array.from({ length: 7 }, (_, i) => program.diary[C.datePlus(start, i)]);
-    // r110: metas semanales de cardio y judo configurables en Perfil.
-    const cardioGoal = Math.max(1, C.goals().cardioMin || 180),
-      judoGoal = Math.max(1, C.goals().judoDays || 3);
+    // r110: meta semanal de cardio configurable en Perfil.
+    const cardioGoal = Math.max(1, C.goals().cardioMin || 180);
     const stepsGoal = Math.round((C.goals().steps || 800000) / W()),
       steps = weekDays.reduce((n, d) => n + (d && C.has(d.steps) ? Number(d.steps) || 0 : 0), 0);
     const completeDays = weekDays.filter((d) => d && C.confirmed(d) !== null).length;
@@ -271,7 +268,6 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       { key: "deficit", name: "Déficit", pct: goal ? cap((r.defSum / goal) * 100) : 0, done: `${fmt(Math.round(r.defSum))} / ${fmt(goal)} kcal` },
       { key: "strength", name: "Fuerza", pct: r.strengthTotal ? cap((r.strengthDone / r.strengthTotal) * 100) : 0, done: `${r.strengthDone} / ${r.strengthTotal} actividades` },
       { key: "cardio", name: "Cardio", pct: cap((cardioMinutes / cardioGoal) * 100), done: `${hoursText(cardioMinutes)} / ${hoursText(cardioGoal)}` },
-      { key: "judo", name: "Judo", pct: cap((judoDays / judoGoal) * 100), done: `${judoDays} / ${judoGoal} días` },
       { key: "steps", name: "Pasos", pct: stepsGoal ? cap((steps / stepsGoal) * 100) : 0, done: `${fmt(steps)} / ${fmt(stepsGoal)} pasos` },
     ];
     const total = parts.reduce((a, x) => a + x.pct, 0) / parts.length;
@@ -294,17 +290,17 @@ window.createFitPanel = function ({ getProgram, week, today, escape, weightOn, b
       weightLine,
       `🔥 Déficit: ${parts[0].done} (${completeDays}/7 días cerrados)`,
       `🏋️ Fuerza: ${parts[1].done}`,
-      `🏃 Cardio: ${hoursText(cardioMinutes)} · 🥋 Judo: ${judoDays} día${judoDays === 1 ? "" : "s"}`,
-      `👣 Pasos: ${parts[4].done}`,
+      `🏃 Cardio: ${hoursText(cardioMinutes)}`,
+      `👣 Pasos: ${parts[3].done}`,
       `Avance de la semana: ${Math.round(total)} %`,
     ].join("\n");
     const cards = parts
       .map((x) => {
         const ok = x.pct >= 100;
-        return `<li class="wp-card${ok ? " is-done" : ""}${x.key === "steps" ? " wp-wide" : ""}" aria-label="${x.name}: ${Math.round(x.pct)} %, ${escape(x.done)}${ok ? ", completado" : ""}"><div class="wp-card-head">${wpIcon(x.key)}<button class="wp-detail" data-explore-metric="${({deficit:"balance",strength:"strength",cardio:"cardio",judo:"cardio",steps:"challenges"})[x.key]}">${x.name}<span class="sr-only">: ver detalle</span></button></div><div class="wp-pct"><b>${Math.round(x.pct)}</b><small>%</small></div><p class="wp-done">${escape(x.done)}</p>${ok ? `<p class="wp-ok">${wpIcon("check", "wp-ico wp-check")}Completado</p>` : ""}${wpBar(x.key, x.pct, x.name + ": progreso semanal", "wp-thin")}</li>`;
+        return `<li class="wp-card${ok ? " is-done" : ""}" aria-label="${x.name}: ${Math.round(x.pct)} %, ${escape(x.done)}${ok ? ", completado" : ""}"><div class="wp-card-head">${wpIcon(x.key)}<button class="wp-detail" data-explore-metric="${({deficit:"balance",strength:"strength",cardio:"cardio",steps:"challenges"})[x.key]}">${x.name}<span class="sr-only">: ver detalle</span></button></div><div class="wp-pct"><b>${Math.round(x.pct)}</b><small>%</small></div><p class="wp-done">${escape(x.done)}</p>${ok ? `<p class="wp-ok">${wpIcon("check", "wp-ico wp-check")}Completado</p>` : ""}${wpBar(x.key, x.pct, x.name + ": progreso semanal", "wp-thin")}</li>`;
       })
       .join("");
-    const rules = `<details class="wp-how"><summary>Cómo se calcula</summary><ul class="tiny subtle"><li>Cada pilar aporta 20 % al avance semanal; su aporte se limita a 100 %, aunque se muestra la cantidad real.</li><li>Déficit: balance neto (Whoop − comidas) de los días cerrados con todas las comidas y el Whoop final; los superávits restan. Meta: ${fmt(goal)} kcal por semana.</li><li>Fuerza: ejercicios completados de la rutina de la semana.</li><li>Cardio: minutos de actividades registradas sin judo; varias sesiones del mismo día se suman. Meta: ${hoursText(cardioGoal)}.</li><li>Judo: días distintos con judo. Meta: ${judoGoal} días.</li><li>Pasos: suma de los pasos diarios. Meta: el reto total de pasos repartido en ${W()} semanas.</li></ul></details>`;
+    const rules = `<details class="wp-how"><summary>Cómo se calcula</summary><ul class="tiny subtle"><li>Cada pilar aporta 25 % al avance semanal; su aporte se limita a 100 %, aunque se muestra la cantidad real.</li><li>Déficit: balance neto (Whoop − comidas) de los días cerrados con todas las comidas y el Whoop final; los superávits restan. Meta: ${fmt(goal)} kcal por semana.</li><li>Fuerza: ejercicios completados de la rutina de la semana.</li><li>Cardio: minutos de actividades registradas, incluido el judo; varias sesiones del mismo día se suman. Meta: ${hoursText(cardioGoal)}.</li><li>Pasos: suma de los pasos diarios. Meta: el reto total de pasos repartido en ${W()} semanas.</li></ul></details>`;
     return `<article class="wp" aria-labelledby="wpTitle"><header class="wp-top"><span class="wp-brand">EVÓ</span><div class="wp-goal"><span>Meta de peso</span><b>${Math.round(weightPct)} %</b>${wpBar("weight", weightPct, "Progreso hacia la meta de peso", "wp-mini")}</div></header>
       <div class="wp-body"><div class="wp-title"><div><p class="wp-eyebrow">TU AVANCE</p><h3 id="wpTitle">Semana ${pad(w)} <small>/ ${pad(W())}</small></h3></div><p class="wp-total" aria-label="Avance semanal ${Math.round(total)} %"><b>${Math.round(total)}</b><small>%</small></p></div>
       ${wpBar("total", total, `Avance de la semana ${w}`, "wp-main")}

@@ -5,7 +5,7 @@
 (function (g) {
   const C = () => g.FitCore;
   const WEEK_PROGRAM = ["weeks", "sessions", "challenges", "shopping", "shoppingHave"];
-  const WEEK_STRENGTH = ["weights", "completed", "completedDates", "sets", "archive", "routineByWeek", "routineByDate"];
+  const WEEK_STRENGTH = ["weights", "completed", "completedDates", "sets", "archive", "routineByWeek", "routineByDate", "routineCount", "sessionsClosed"];
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
   // Última semana con algún registro (para no acortar la duración por debajo de ella).
@@ -106,7 +106,7 @@
       menuDay: 0,
       cycles: [...(p.cycles || []), entry],
     };
-    const strength = { ...clone(s || {}), week: 1, day: 1, weights: {}, completed: {}, completedDates: {}, sets: {}, archive: [], routineByWeek: {}, routineByDate: {}, keysV2: true, fullBodyFrom: 1 };
+    const strength = { ...clone(s || {}), week: 1, day: 1, weights: {}, completed: {}, completedDates: {}, sets: {}, archive: [], routineByWeek: {}, routineByDate: {}, routineCount: {}, sessionsClosed: {}, keysV2: true, fullBodyFrom: 1 };
     return { program, strength, entry };
   }
 

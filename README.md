@@ -1,3 +1,9 @@
+# EVÓ r168 · Rutinas editables, cierre de entreno y judo en cardio
+
+- **Mis rutinas:** cualquier rutina, incluidas A, B y C, se puede editar o eliminar. Las ediciones de A, B y C van en `strength.routineEdits`; las eliminadas, en `strength.routineDeleted` con la fecha desde la que dejan de valer. No se borra ningún registro y una rutina eliminada se puede recuperar. `strength.routineCount` guarda cuántos ejercicios tenía cada día pasado, para que editar no cambie su cumplimiento.
+- **Cerrar entreno:** termina la sesión aunque falten ejercicios (`strength.sessionsClosed`, por fecha). Lo no hecho no se marca como hecho ni sube el porcentaje de Fuerza. Se puede reabrir. «Finalizar sesión» en Modo entrenando también lo cierra.
+- **Judo dentro de cardio:** sus minutos suman a la meta semanal de cardio. El avance semanal pasa a cuatro pilares de 25 %. En la semana tipo se elige la actividad de cardio de cada día (`weekPlan[].cardio`); los planes anteriores se leen igual.
+
 # EVÓ r161 · Retos por semana
 
 Los retos (km, pasos y repeticiones) se definen por semana en **Perfil → Retos por semana** y se guardan en `program.goalRates`. El total del ciclo es esa cantidad por las semanas del programa, y se ajusta al cambiar la duración. Un total guardado antes se respeta hasta que cambian las semanas o se cierra el ciclo; entonces pasa a su equivalente semanal. Sin cantidad propia se usa el valor original, que era para 8 semanas.

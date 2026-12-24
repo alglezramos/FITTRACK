@@ -12,9 +12,9 @@ test('progress: moving average uses recorded weights only and needs two samples'
  const a=M.weights(M.days('2026-11-01',10),d=>weights[d]??null);
  assert.equal(a[1].value,null);assert.equal(a[1].average,null);assert.equal(a[2].average,84);assert.equal(a[8].average,null);
 });
-test('progress: cardio sums duration, excludes judo and ignores other weeks',()=>{
+test('progress: cardio sums duration, includes judo and ignores other weeks',()=>{
  const {FitProgressModel:M}=app();const p={sessions:[{date:'2026-11-01',mode:'Nadar',minutes:30},{date:'2026-11-01',mode:'Correr',minutes:40},{date:'2026-11-01',mode:'Judo',minutes:90},{date:'2026-11-02',mode:'Correr',minutes:100}]};
- const a=M.cardio(p,['2026-11-01']);assert.equal(a.minutes,70);assert.equal(a.judo,90);assert.equal(a.judoDays,1);
+ const a=M.cardio(p,['2026-11-01']);assert.equal(a.minutes,160);assert.equal(a.by.Judo,90);assert.equal(a.judo,90);assert.equal(a.judoDays,1);
 });
 test('progress: per-exercise load and volume include archives, only completed sets',()=>{
  const {FitProgressModel:M}=app();const st={sets:{'ex-w2-d0':[{w:30,r:10,done:true,d:'2026-11-09'},{w:40,r:10,done:false,d:'2026-11-09'}],'other-w2-d0':[{w:100,r:10,done:true,d:'2026-11-09'}]},archive:[{id:'ex',date:'2026-11-02',sets:[{w:20,r:12,done:true}]}]};
