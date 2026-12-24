@@ -25,10 +25,10 @@ function customRoutine(r) {
   const plan = state.gymPlans?.[r];
   if (!Number.isSafeInteger(r) || r<4 || !Array.isArray(plan?.items)) return [];
   return plan.items.flatMap(item=>{
-    const {key,n,reps}=item||{};
+    const {key,n,reps,weightLb,restSec}=item||{};
     const x = gymBase.get(key);
     if(!x || !Number.isInteger(n) || n<1 || n>20 || !Number.isInteger(reps) || reps<1 || reps>200) return [];
-    return [{...x, id:"custom-"+r+"-"+key, day:r, sets:n+" series × "+reps}];
+    return [{...x, id:"custom-"+r+"-"+key, day:r, sets:n+" series × "+reps,weightLb,restSec}];
   });
 }
 const planNumbers=()=>Object.keys(state.gymPlans||{}).map(Number).filter(r=>customRoutine(r).length);
@@ -169,7 +169,7 @@ if (!state.keysV2 && window.FitStrengthKeys) {
 // Objetivo de series × repeticiones a partir del texto del ejercicio ("3 series × 10 …").
 const target = (x) => {
   const m = /(\d+)\s*series\s*[×x]\s*(\d+)/i.exec((x && x.sets) || "3 series × 10 repeticiones");
-  return { n: m ? Number(m[1]) : 3, reps: m ? Number(m[2]) : 10 };
+  return { n: m ? Number(m[1]) : 3, reps: m ? Number(m[2]) : 10, ...(Number.isFinite(x?.weightLb)&&x.weightLb>0?{weightLb:x.weightLb}:{}), ...(Number.isInteger(x?.restSec)&&x.restSec>=0&&x.restSec<=600?{restSec:x.restSec}:{}) };
 };
 function exById(id) {
   const m = /^custom-([0-9]+)-(.+)$/.exec(id);
@@ -534,7 +534,7 @@ function renderNow() {
   $("days").innerHTML='<label class="routine-picker"><b>Mis rutinas</b><select id="routineSelect" aria-label="Mis rutinas">'+
     available.map(id=>'<option value="'+id+'" '+(routine===id?'selected':'')+'>'+esc(planName(id))+'</option>').join("")+
     '</select><small>'+available.length+' rutinas guardadas</small></label><button type="button" id="gymOpen" class="day"><b>＋ Crear rutina</b></button>';
-  $("gymSaved").innerHTML=customRoutine(routine).length?'<button type="button" data-edit-plan="'+routine+'">Duplicar o crear variante</button>':'';
+  $("gymSaved").innerHTML=(customRoutine(routine).length?'<button type="button" data-edit-plan="'+routine+'">Duplicar o crear variante</button>':'')+(window.EvoSession?.history(state.workoutHistory,state.inputUnit)||'');
   // Encabezado de la hoja del día: fecha del registro y rutina de ese día.
   const head = $("sheetHead");
   if (head) {
@@ -932,9 +932,20 @@ document.addEventListener("change", (e) => {
   }
 });
 // r126: interfaz para el modo entrenando (workout-mode.js). Usa la misma lógica de guardado que las tarjetas.
+// r167: revierte los registros de la sesión si falla el guardado local.
+function trainCheckpoint(id){
+  const k=weightKey(id),fields=["sets","weights","completed","completedDates"];
+  const old=fields.map(f=>[f,state[f]&&Object.hasOwn(state[f],k),state[f]?.[k]===undefined?undefined:JSON.parse(JSON.stringify(state[f][k]))]);
+  const archive=state.archive?.slice();
+  return ()=>{for(const [f,has,v] of old){if(has){state[f]??={};state[f][k]=v;}else if(state[f])delete state[f][k];}if(archive)state.archive=archive;else delete state.archive;};
+}
 window.EvoTrain = {
   list: () => routineEx(state.day),
   dayName: () => planName(state.day) || "",
+  routineId:()=>state.day,
+  cycleId:()=>FitStore.get("program")?.start||"",
+  recordMap:()=>EvoSession.recordMap(EvoPerformance.records(FitStore.get("program")||{},state,undefined,[...EXERCISES,...(window.EvoCatalog||[])]),recordDate()),
+  saveWorkout(summary){if(FitStore.isLocked())return false;const old=state.workoutHistory;const next=[...(old||[]),summary];try{EvoSession.validateHistory(next)}catch(e){alert(e.message);return false}state.workoutHistory=next;if(save()){render();return true}state.workoutHistory=old;return false;},
   date: () => recordDate(),
   unit: () => state.inputUnit || "lb",
   isLoad,
@@ -947,6 +958,7 @@ window.EvoTrain = {
   prev: (id) => prevSession(id),
   suggest: (id) => (window.FitProgression ? FitProgression.suggest(recentSessions(id), target(exById(id)), state.inputUnit) : null),
   markSet(id, i, wShown, r) {
+    if(FitStore.isLocked())return false;const rollback=trainCheckpoint(id);
     const sets = ensureSets(id);
     while (sets.length <= i) sets.push({ w: null, r: null, done: false });
     const s = sets[i];
@@ -955,20 +967,22 @@ window.EvoTrain = {
     s.done = true;
     s.d = recordDate();
     syncExercise(id);
-    const ok = save();
+    const ok = save();if(!ok)rollback();
     render();
     return ok;
   },
   unmarkSet(id, i) {
+    if(FitStore.isLocked())return false;const rollback=trainCheckpoint(id);
     const sets = ensureSets(id);
     if (!sets[i]) return false;
     sets[i].done = false;
     syncExercise(id);
-    const ok = save();
+    const ok = save();if(!ok)rollback();
     render();
     return ok;
   },
   markSimple(id, value, done = true) {
+    if(FitStore.isLocked())return false;const rollback=trainCheckpoint(id);
     const key = weightKey(id);
     if (done) {
       state.weights[key] = Number(value);
@@ -979,8 +993,8 @@ window.EvoTrain = {
       state.completed[key] = false;
       delete (state.completedDates || {})[key];
     }
-    const ok = save();
-    syncReto(id);
+    const ok = save();if(!ok)rollback();
+    if(ok)syncReto(id);
     render();
     return ok;
   },
